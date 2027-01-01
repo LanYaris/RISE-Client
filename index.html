@@ -143,6 +143,13 @@ a:hover { text-decoration: underline; }
 }
 .hero-meta b { color: var(--text-sub); }
 
+.hero-video {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
 /* 右侧模拟窗口 */
 .preview-window {
   background: #000; border: 1px solid var(--border);
@@ -160,6 +167,15 @@ a:hover { text-decoration: underline; }
 }
 .preview-canvas-wrap canvas {
   width: 100%; height: 100%; display: block;
+}
+
+.demo-video {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 16 / 9;
+  display: block;
+  background: #000;
+  object-fit: contain;
 }
 
 /* ---------- Section 通用 ---------- */
@@ -256,6 +272,12 @@ a:hover { text-decoration: underline; }
 .download-card small { font-size: 12px; color: var(--text-hint); }
 .download-card .btn { margin-top: 8px; width: 100%; }
 
+.download-hint {
+  font-size: 11.5px;
+  color: var(--text-hint);
+  line-height: 1.5;
+}
+
 /* ---------- 鸣谢 ---------- */
 .credits {
   background: var(--panel); border: 1px solid var(--border);
@@ -338,7 +360,10 @@ a:hover { text-decoration: underline; }
         <span>RISE Client · 演化可视化</span>
       </div>
       <div class="preview-canvas-wrap">
-        <canvas id="heroCanvas" width="1280" height="720"></canvas>
+        <video id="heroVideo" class="hero-video" autoplay muted loop playsinline preload="metadata">
+          <source src="./videos/1.0.mp4" type="video/mp4">
+          当前浏览器不支持视频播放。
+        </video>
       </div>
     </div>
   </div>
@@ -389,38 +414,46 @@ a:hover { text-decoration: underline; }
 <section class="section viz-section" id="visualize">
   <div class="section-head">
     <div class="eyebrow">Live Demo</div>
-    <h2>演化可视化 · 网页实时演示</h2>
-    <p>下方为浏览器内的简化演示，真实客户端支持更完整的参数、导出与恒星贴图设置。</p>
+    <h2>演化可视化 · 实机导出演示</h2>
+    <p>下方为 RISE Client 真实导出的 59 秒演化视频，可直接切换不同初始质量档位预览。</p>
   </div>
 
   <div class="viz-layout">
     <div class="viz-canvas-panel">
-      <canvas id="demoCanvas" width="1280" height="720"></canvas>
+      <video id="demoVideo" class="demo-video" controls playsinline preload="metadata">
+        <source src="./videos/1.0.mp4" type="video/mp4">
+        当前浏览器不支持视频播放。
+      </video>
     </div>
+
     <div class="viz-controls">
-      <h3>演示控制</h3>
+      <h3>示例视频</h3>
+
       <div class="viz-row">
         <label>初始质量 (M☉)</label>
-        <select id="demoMass">
-          <option value="1">1.0 M☉ · 太阳</option>
-          <option value="5">5.0 M☉ · 中质量</option>
-          <option value="25">25.0 M☉ · 大质量</option>
+        <select id="demoVideoSelect">
+          <option value="./videos/1.0.mp4">1.0 M☉ · 太阳质量</option>
+          <option value="./videos/2.0.mp4">2.0 M☉ · 中低质量</option>
+          <option value="./videos/11.0.mp4">11.0 M☉ · 中高质量</option>
+          <option value="./videos/35.0.mp4">35.0 M☉ · 大质量</option>
         </select>
       </div>
+
       <div class="viz-row">
-        <label>循环时长 (秒)</label>
-        <input id="demoDuration" type="number" value="15" min="5" max="60">
-      </div>
-      <div class="viz-row">
-        <label>颜色映射</label>
-        <select id="demoColorMode">
-          <option value="blackbody">黑体辐射</option>
-          <option value="spectral">高饱和度光谱</option>
+        <label>播放速度</label>
+        <select id="demoVideoRate">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1.0×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2.0×</option>
         </select>
       </div>
-      <div class="viz-status" id="demoStatus">演示播放中…</div>
+
+      <div class="viz-status" id="demoStatus">已加载：1.0 M☉ 示例</div>
+
       <div class="hint">
-        网页演示使用预置示例轨迹；桌面/APK 客户端会真实调用 WASM 引擎计算并允许导出。
+        视频为客户端直接导出的 MP4，包含赫罗图、信息栏、恒星贴图与光晕效果；
+        播放速度仅影响当前预览，不改变原视频文件。
       </div>
     </div>
   </div>
@@ -457,10 +490,17 @@ a:hover { text-decoration: underline; }
     <p>离线优先，无需 Google 服务。网页版可直接运行；Android 端推荐安装离线 APK。</p>
   </div>
   <div class="download-grid">
-    <div class="download-card">
+    <div class="download-card" id="apkCard">
       <strong>RISE Client · Android APK</strong>
-      <small>离线安装包 · 含 WASM 引擎 · 支持 MP4/PNG/CSV 导出</small>
-      <a class="btn btn-primary" href="#" onclick="alert('请在此处放置 APK 下载链接'); return false;">下载 APK（占位）</a>
+      <small id="apkVersion">正在检测最新版本…</small>
+      <a class="btn btn-primary" id="apkDownloadBtn"
+         href="https://github.com/LanYaris/RISE-Client/releases/tag/RISE-Client"
+         target="_blank" rel="noopener">
+        前往 GitHub 下载 APK
+      </a>
+      <div class="download-hint" id="apkHint">
+        若未自动匹配到版本，将跳转 GitHub Releases 页面手动下载。
+      </div>
     </div>
     <div class="download-card">
       <strong>RISE Web 离线包</strong>
@@ -590,40 +630,43 @@ a:hover { text-decoration: underline; }
   }
 
   /* ========== 简化演化轨迹生成（官网演示用） ========== */
-  function generateDemoTrack(mass) {
-    const rows = [];
-    const N = 260;
-    const logT0 = 4.25 + Math.log10(Math.pow(mass, 0.4));
-    const logL0 = Math.log10(Math.pow(mass, 3.5));
+  (function () {
+    'use strict';
 
-    for (let i = 0; i < N; i++) {
-      const u = i / (N - 1);
-      let logT = logT0, logL = logL0;
+    const video = document.getElementById('demoVideo');
+    const select = document.getElementById('demoVideoSelect');
+    const rateSel = document.getElementById('demoVideoRate');
+    const statusEl = document.getElementById('demoStatus');
 
-      if (u < 0.55) {
-        const uu = u / 0.55;
-        logT = logT0 - uu * 0.28;
-        logL = logL0 + uu * 0.45;
-      } else if (u < 0.78) {
-        const uu = (u - 0.55) / 0.23;
-        logT = logT0 - 0.28 - uu * 0.95;
-        logL = logL0 + 0.45 + uu * 1.9;
-      } else if (u < 0.9) {
-        const uu = (u - 0.78) / 0.12;
-        logT = logT0 - 1.23 + uu * 0.35;
-        logL = logL0 + 2.35 - uu * 0.25;
-      } else {
-        const uu = (u - 0.9) / 0.1;
-        logT = logT0 - 0.88 - uu * 0.4;
-        logL = logL0 + 2.1 - uu * 2.6;
-      }
+    const labels = {
+      './videos/1.0.mp4': '1.0 M☉ · 太阳质量',
+      './videos/2.0.mp4': '2.0 M☉ · 中低质量',
+      './videos/11.0.mp4': '11.0 M☉ · 中高质量',
+      './videos/35.0.mp4': '35.0 M☉ · 大质量'
+    };
 
-      const T = Math.pow(10, logT);
-      const L = Math.pow(10, logL);
-      rows.push({ u, logT, logL, T, L });
+    function updateStatus(src) {
+      if (!statusEl) return;
+      statusEl.textContent = '已加载：' + (labels[src] || src);
     }
-    return rows;
-  }
+
+    if (select && video) {
+      select.addEventListener('change', () => {
+        const src = select.value;
+        video.src = src;
+        video.load();
+        video.play().catch(() => {});
+        updateStatus(src);
+      });
+      updateStatus(select.value);
+    }
+
+    if (rateSel && video) {
+      rateSel.addEventListener('change', () => {
+        video.playbackRate = parseFloat(rateSel.value) || 1;
+      });
+    }
+  })();
 
   /* ========== 颜色映射 ========== */
   function blackbodyColor(T) {
@@ -863,6 +906,113 @@ a:hover { text-decoration: underline; }
     });
   }
 
+})();
+
+(function () {
+  'use strict';
+
+  const RELEASE_TAG = 'RISE-Client';
+  const REPO = 'LanYaris/RISE-Client';
+  const RELEASE_PAGE = `https://github.com/${REPO}/releases/tag/${RELEASE_TAG}`;
+  const API_URL = `https://api.github.com/repos/${REPO}/releases/tags/${RELEASE_TAG}`;
+
+  const versionEl = document.getElementById('apkVersion');
+  const btn = document.getElementById('apkDownloadBtn');
+  const hintEl = document.getElementById('apkHint');
+
+  function setFallback(reason) {
+    if (versionEl) versionEl.textContent = '最新版本：点击下方前往 GitHub 查看';
+    if (btn) {
+      btn.href = RELEASE_PAGE;
+      btn.target = '_blank';
+      btn.rel = 'noopener';
+      btn.textContent = '前往 GitHub Releases 下载 APK';
+    }
+    if (hintEl) hintEl.textContent = reason || '未匹配到具体 APK，已跳转 GitHub Releases 页面。';
+  }
+
+  function pickApkAsset(assets) {
+    if (!Array.isArray(assets)) return null;
+    return assets.find(a => a && /\.apk$/i.test(a.name)) || null;
+  }
+
+  async function loadFromApi() {
+    const res = await fetch(API_URL, {
+      headers: { 'Accept': 'application/vnd.github+json' },
+      cache: 'no-store'
+    });
+    if (!res.ok) throw new Error('API ' + res.status);
+    const data = await res.json();
+
+    const tag = data.tag_name || RELEASE_TAG;
+    const name = data.name || tag;
+    const asset = pickApkAsset(data.assets);
+
+    if (versionEl) {
+      versionEl.textContent = `最新版本：${name}${asset ? ' · ' + asset.name : ''}`;
+    }
+
+    if (asset && btn) {
+      btn.href = asset.browser_download_url;
+      btn.target = '_blank';
+      btn.rel = 'noopener';
+      btn.textContent = `下载 APK (${(asset.size / 1024 / 1024).toFixed(2)} MB)`;
+    } else {
+      if (btn) {
+        btn.href = RELEASE_PAGE;
+        btn.target = '_blank';
+        btn.rel = 'noopener';
+        btn.textContent = '前往 GitHub Releases 下载 APK';
+      }
+      if (hintEl) hintEl.textContent = 'Release 中未找到 .apk 附件，已跳转 Release 页面。';
+    }
+  }
+
+  async function loadFromPage() {
+    const res = await fetch(RELEASE_PAGE, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Page ' + res.status);
+    const text = await res.text();
+
+    // 粗略匹配 /releases/download/RISE-Client/xxx.apk
+    const m = text.match(/\/LanYaris\/RISE-Client\/releases\/download\/[^"'\s]+\.apk/i)
+           || text.match(/https:\/\/github\.com\/LanYaris\/RISE-Client\/releases\/download\/[^"'\s]+\.apk/i);
+
+    if (!m) throw new Error('APK link not found in release page');
+
+    const href = m[0].startsWith('http') ? m[0] : 'https://github.com' + m[0];
+    if (versionEl) versionEl.textContent = `最新版本：${RELEASE_TAG}`;
+    if (btn) {
+      btn.href = href;
+      btn.target = '_blank';
+      btn.rel = 'noopener';
+      btn.textContent = '下载 APK';
+    }
+    if (hintEl) hintEl.textContent = '已从 Release 页面自动定位 APK 附件。';
+  }
+
+  async function init() {
+    if (!btn) return;
+
+    // 先试 API（能拿到版本名、大小、直接 assets 链接）
+    try {
+      await loadFromApi();
+      return;
+    } catch (e) {
+      console.warn('[release] API 获取失败，尝试页面解析', e);
+    }
+
+    // 再试 release 页面 HTML
+    try {
+      await loadFromPage();
+      return;
+    } catch (e) {
+      console.warn('[release] 页面解析失败，跳转兜底', e);
+    }
+
+    setFallback('自动检测失败（可能跨域/限流），点击按钮跳转 GitHub Releases 手动下载。');
+  }
+
+  init();
 })();
 </script>
 </body>
