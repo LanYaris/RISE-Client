@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>RISE Client</title>
+<link rel="stylesheet" href="./_build_ui/styles.css">
+</head>
+<body>
+
+<div id="loader">
+  <div class="spinner"></div>
+  <div class="loader-text">正在加载引擎...</div>
+</div>
+
+<div id="overlay"></div>
+
+<div class="app-shell">
+
+  <header class="mobile-topbar">
+    <button class="menu-btn btn-ripple" id="menuBtn" aria-label="打开菜单">☰</button>
+    <span class="mobile-title">RISE Client</span>
+  </header>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-mark">R</div>
+      <div>
+        <div class="sidebar-title">RISE Client</div>
+        <div class="sidebar-subtitle">恒星演化模拟</div>
+      </div>
+      <button class="drawer-close" id="drawerClose" aria-label="关闭菜单">✕</button>
+    </div>
+
+    <nav class="nav-menu">
+      <div class="nav-section-label">工作区</div>
+      <button class="nav-item btn-ripple active" data-page="sim">
+        <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zm0 9l2.5-1.25L12 8.5l-2.5 1.25L12 11zm0 2.5l-5-2.5-5 2.5L12 22l10-8.5-5-2.5-5 2.5z"/></svg>
+        恒星模拟
+      </button>
+      <button class="nav-item btn-ripple" data-page="exp">
+        <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+        视频导出
+      </button>
+      <button class="nav-item btn-ripple" data-page="archive">
+        <svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg>
+        档案库
+      </button>
+
+      <div class="nav-section-label">导航</div>
+      <button class="nav-item btn-ripple" data-page="astronav">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+        AstroNAV
+      </button>
+
+      <div class="nav-section-label">信息</div>
+      <button class="nav-item btn-ripple" data-page="ab">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+        关于引擎
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="theme-row">
+        <span class="theme-label">配色</span>
+        <div class="theme-dot active" data-theme="blue" style="background:#1677ff;" title="星蓝"></div>
+        <div class="theme-dot" data-theme="coral" style="background:#ff7b5c;" title="暮光珊瑚"></div>
+        <div class="theme-dot" data-theme="green" style="background:#4f8a6b;" title="森林绿"></div>
+        <div class="theme-dot" data-theme="purple" style="background:#8b6bb8;" title="暮光紫"></div>
+      </div>
+      <div class="footer-note">v1.0.0 · WASM 离线引擎</div>
+    </div>
+  </aside>
+
+  <main class="main-container" id="mainContainer">
+
+    <!-- 恒星模拟 -->
+    <section id="sim" class="page active workspace">
+      <div class="control-panel">
+        <div class="panel-title">参数设置</div>
+
+        <div class="form-group">
+          <label class="form-label">初始质量 (M☉)</label>
+          <input id="m" type="number" value="1.00" step="0.1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">金属丰度 (Z)</label>
+          <input id="z" type="number" value="0.02" step="0.001">
+        </div>
+        <div class="form-group">
+          <label class="form-label">最大演化时间 (Myr)</label>
+          <input id="t" type="number" value="15000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">时间步长 (P1 / P2 / P3)</label>
+          <div style="display:flex;gap:6px;">
+            <input id="p1" type="number" value="0.05" step="0.01">
+            <input id="p2" type="number" value="0.01" step="0.01">
+            <input id="p3" type="number" value="0.02" step="0.01">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Reimers Neta</label>
+          <input id="neta" type="number" value="0.5" step="0.1">
+        </div>
+
+        <div style="flex:1"></div>
+
+        <button class="btn-primary btn-ripple" id="runBtn" disabled>开始模拟计算</button>
+        <div class="status-text" id="statusText">等待引擎就绪...</div>
+      </div>
+
+      <div class="viz-panel">
+        <div class="chart-wrapper">
+          <canvas id="hrChart"></canvas>
+        </div>
+
+        <div class="data-wrapper">
+          <div class="table-header">
+            <span>演化数据表</span>
+            <span id="dataCount" style="font-weight:normal;color:var(--text-sub);font-size:12px;">共 0 行</span>
+          </div>
+          <div class="table-body" id="tableBody">
+            <table>
+              <thead>
+                <tr>
+                  <th class="col-index">#</th>
+                  <th>时间 (Myr)</th>
+                  <th>类型</th>
+                  <th>当前质量</th>
+                  <th>核质量</th>
+                  <th>光度 (L☉)</th>
+                  <th>半径 (R☉)</th>
+                  <th>温度 (K)</th>
+                </tr>
+              </thead>
+              <tbody id="dataTableBody">
+                <tr><td colspan="8" style="text-align:center;padding:20px;color:#999;">暂无数据</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视频导出 -->
+    <section id="exp" class="page simple-page">
+      <div class="export-workbench">
+        <div class="export-settings">
+          <h3>内容选择</h3>
+          <div class="radio-group">
+            <label><input type="radio" name="contentMode" value="hr" checked> 仅赫罗图</label>
+            <label><input type="radio" name="contentMode" value="info"> 仅信息栏</label>
+            <label><input type="radio" name="contentMode" value="hr_info"> 赫罗图 + 信息栏</label>
+            <label><input type="radio" name="contentMode" value="all"> 全部（含恒星、阶段名）</label>
+          </div>
+
+          <h3>视频参数</h3>
+          <div class="form-group">
+            <label class="form-label">分辨率</label>
+            <select id="res">
+              <option value="1280x720">720p (1280×720)</option>
+              <option value="1920x1080" selected>1080p (1920×1080)</option>
+              <option value="800x450">480p (800×450)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">码率</label>
+            <select id="bitrate">
+              <option value="2000000">高 (2 Mbps)</option>
+              <option value="1000000" selected>中 (1 Mbps)</option>
+              <option value="500000">低 (500 Kbps)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">播放模式</label>
+            <select id="mode">
+              <option value="realtime" selected>真实时间（按演化时长等比）</option>
+              <option value="frames">按帧数（均匀采样）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">成片时长 (秒) / 帧数</label>
+            <input type="number" id="duration" value="15" min="5" max="60">
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+            <input type="checkbox" id="skipMS"> 跳过主序
+          </label>
+
+          <button class="btn-primary btn-ripple" id="btnPreview">生成预览</button>
+          <button class="btn-primary btn-ripple" id="btnExportVideo">导出视频 (.mp4)</button>
+
+          <div class="progress-bar" id="exportProgress">
+            <div class="progress-bar-fill" id="exportProgressFill"></div>
+          </div>
+          <div class="export-status" id="status">等待开始...</div>
+
+          <h3>静态导出</h3>
+          <button class="btn-secondary btn-ripple" id="btnExportHR">导出赫罗图 (.png)</button>
+          <button class="btn-secondary btn-ripple" id="btnExportTable" style="margin-top:4px;">导出表格 (.csv)</button>
+
+          <div class="export-result" id="exportResult">
+            <a id="exportDownloadLink" href="#" download>下载视频</a>
+            <div class="result-meta" id="exportResultMeta"></div>
+          </div>
+        </div>
+
+        <div class="export-preview-panel">
+          <canvas id="previewCanvas" width="1280" height="720"></canvas>
+          <div class="export-preview-bar">
+            <button id="btnFullscreen">全屏预览</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 档案库 -->
+    <section id="archive" class="page simple-page">
+      <h2>档案库</h2>
+      <p>已保存的演化档案将在这里汇总展示，支持按质量、金属丰度、时间检索。</p>
+      <div id="archiveContent"></div>
+    </section>
+
+    <!-- AstroNAV -->
+    <section id="astronav" class="page simple-page">
+      <h2>AstroNAV</h2>
+      <p>天文网站导航。下方为预留的嵌入容器，后续将你的 GitHub 页面 HTML 放入即可。</p>
+      <div class="placeholder-box">
+        <div class="ph-title">接入方式</div>
+        <div class="ph-desc">将 GitHub 上的 HTML 文件放到项目目录（例如 <code>_resources/astronav.html</code>），然后把下面 iframe 的 <code>src</code> 指向该文件即可。当前为占位状态。</div>
+      </div>
+      <div class="astronav-frame-wrap">
+        <iframe id="astronavFrame" src="about:blank" title="AstroNAV 嵌入内容"></iframe>
+      </div>
+    </section>
+
+    <!-- 关于 -->
+    <section id="ab" class="page simple-page">
+      <h2>关于 RISE</h2>
+      <p>基于 Hurley et al. (2000) 的快速恒星演化模拟引擎。RISE 通过 WASM 在浏览器中本地运行，无需联网即可完成恒星演化计算。</p>
+      <p style="font-size:12px;margin-top:6px;">版本: v1.0.0 (WebAssembly 离线版)</p>
+    </section>
+
+  </main>
+</div>
+
+<script src="./_sse/H2000.wasm.js"></script>
+<script src="./_sse/rise_wasi.js"></script>
+<script src="./_tools/mp4-muxer.min.js"></script>
+<script src="./_build_ui/theme.js"></script>
+<script src="./_build_ui/layout.js"></script>
+<script src="./_build_ui/main.js"></script>
+<script src="./_build_ui/archive.js"></script>
+<script src="./_tools/export.js"></script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAS Offline Minimal Test</title>
+<style>
+  body { font-family: monospace; background:#0f1115; color:#ddd; margin:0; padding:20px; }
+  h1 { font-size:16px; color:#4aa3ff; }
+  .box { border:1px solid #333; border-radius:6px; padding:12px; margin-bottom:12px; background:#161a22; }
+  .ok { color:#2ecc71; } .err { color:#e74c3c; } .warn { color:#f1c40f; }
+  button { background:#3498db; color:#fff; border:0; padding:8px 16px; border-radius:4px; cursor:pointer; margin-right:8px; }
+  button:disabled { background:#555; cursor:not-allowed; }
+  pre { white-space:pre-wrap; word-break:break-all; font-size:12px; max-height:200px; overflow:auto; background:#0b0d11; padding:8px; border-radius:4px; }
+  canvas { background:#000; width:100%; max-width:640px; height:360px; display:block; margin-top:10px; }
+  #status { font-weight:bold; }
+</style>
+</head>
+<body>
+<h1>RAS Launcher — 离线最小化自检</h1>
+
+<div class="box">
+  <div>环境自检：</div>
+  <div id="envCheck">检查中...</div>
+</div>
+
+<div class="box">
+  <button id="btnLoad" onclick="doLoad()">1. 加载并初始化 WASM 编译器</button>
+  <button id="btnRun" onclick="doRun()" disabled>2. 编译并运行 H2000.f</button>
+  <div id="status" style="margin-top:10px;">等待操作</div>
+</div>
+
+<div class="box">
+  <div>stdout（前 40 行）：</div>
+  <pre id="out"></pre>
+  <div>stderr / 错误：</div>
+  <pre id="err"></pre>
+</div>
+
+<canvas id="cv" width="640" height="360"></canvas>
+
+<script type="module">
+// ===== 环境自检 =====
+function log(el, msg, cls) {
+  const d = document.createElement('div');
+  d.textContent = msg;
+  if (cls) d.className = cls;
+  document.getElementById(el).appendChild(d);
+}
+
+function envCheck() {
+  const el = document.getElementById('envCheck');
+  const checks = [
+    ['WebAssembly', typeof WebAssembly !== 'undefined'],
+    ['ES Module import()', true],
+    ['fetch', typeof fetch === 'function'],
+    ['Web Worker', typeof Worker !== 'undefined'],
+    ['SharedArrayBuffer', typeof SharedArrayBuffer !== 'undefined'],
+    ['VideoEncoder(WebCodecs)', typeof VideoEncoder !== 'undefined'],
+    ['localStorage', (()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');return true}catch(e){return false}})()],
+  ];
+  el.innerHTML = checks.map(([n, ok]) =>
+    `<span class="${ok?'ok':'err'}">${ok?'✔':'✘'} ${n}</span>`
+  ).join(' &nbsp; ');
+  if (typeof SharedArrayBuffer === 'undefined') {
+    log('envCheck', '注意：无 SharedArrayBuffer，若 WASM bundle 依赖多线程会失败（需 COOP/COEP 响应头）', 'warn');
+  }
+}
+envCheck();
+
+// ===== 主链路 =====
+let compiler = null;
+let compiled = null;
+
+window.doLoad = async function () {
+  const status = document.getElementById('status');
+  const btnLoad = document.getElementById('btnLoad');
+  btnLoad.disabled = true;
+  status.textContent = '正在 import ./_sse/fortran-wasm-bundle.js ...';
+  status.className = '';
+
+  try {
+    const mod = await import('./_sse/fortran-wasm-bundle.js');
+    if (typeof mod.createCompiler !== 'function') {
+      throw new Error('模块里没有 createCompiler 导出，实际导出: ' + Object.keys(mod).join(','));
+    }
+    status.textContent = '正在初始化编译器（加载 fortran/clang wasm）...';
+    compiler = await mod.createCompiler({
+      baseUrl: './_sse/fortran/',
+      clangBaseUrl: './_sse/clang/'
+    });
+    status.textContent = '编译器就绪 ✔ 可以运行 H2000.f';
+    status.className = 'ok';
+    document.getElementById('btnRun').disabled = false;
+  } catch (e) {
+    status.textContent = '加载失败: ' + e.message;
+    status.className = 'err';
+    document.getElementById('err').textContent += e.stack + '\n';
+  }
+};
+
+window.doRun = async function () {
+  const status = document.getElementById('status');
+  const btnRun = document.getElementById('btnRun');
+  btnRun.disabled = true;
+  status.textContent = '读取 ./_sse/H2000.f ...';
+  status.className = '';
+
+  try {
+    const res = await fetch('./_sse/H2000.f');
+    if (!res.ok) throw new Error('H2000.f HTTP ' + res.status);
+    const src = await res.text();
+
+    status.textContent = '编译 H2000.f ...';
+    compiled = await compiler.compile(src, { fileName: 'H2000.f' });
+
+    console.log('compiled =', compiled);
+    if (compiled && compiled.bytes) {
+      const blob = new Blob([compiled.bytes], { type: 'application/wasm' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = compiled.fileName || 'H2000.wasm';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    console.log('compiled keys:', Object.keys(compiled), compiled);
+
+    status.textContent = '运行模拟 (1.0 Msun, Z=0.02) ...';
+    const stdin = '1.0 0.02 15000\n0.5 0 1 190\n0 0 0 1 1.8\n0.05 0.01 0.02\n';
+    const runRes = await compiler.runCompiled(compiled, stdin);
+    if (runRes.exitCode !== 0) {
+      throw new Error('exitCode=' + runRes.exitCode + ' ' + (runRes.errors||[]).join('; '));
+    }
+
+    const lines = (runRes.stdout || '').split(/\r?\n/);
+    document.getElementById('out').textContent = lines.slice(0, 40).join('\n');
+
+    // 简单解析并画 HR 散点
+    const rows = [];
+    for (const line of lines) {
+      const p = line.trim().split(/\s+/);
+      if (p.length < 11 || isNaN(parseFloat(p[0]))) continue;
+      const tev = parseFloat(p[0]);
+      if (tev < 0) continue;
+      const logL = parseFloat(p[4]), logT = parseFloat(p[6]);
+      if (isNaN(logL) || isNaN(logT)) continue;
+      rows.push({ tev, logL, logT, type: parseInt(p[1],10) });
+    }
+    drawHR(rows);
+    status.textContent = `成功 ✔ 解析到 ${rows.length} 行数据，已绘制 HR 图`;
+    status.className = 'ok';
+  } catch (e) {
+    status.textContent = '运行失败: ' + e.message;
+    status.className = 'err';
+    document.getElementById('err').textContent += e.stack + '\n';
+  } finally {
+    btnRun.disabled = false;
+  }
+};
+
+function drawHR(rows) {
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = '#000'; ctx.fillRect(0,0,W,H);
+
+  if (!rows.length) return;
+  const pad = 40;
+  const plotW = W - pad*2, plotH = H - pad*2;
+  const xmin=3.3, xmax=4.7, ymin=-3, ymax=7;
+  const tx = v => pad + ((xmax - v)/(xmax-xmin))*plotW;
+  const ty = v => pad + ((ymax - v)/(ymax-ymin))*plotH;
+
+  ctx.strokeStyle='#444'; ctx.strokeRect(pad,pad,plotW,plotH);
+  ctx.fillStyle='#888'; ctx.font='11px monospace';
+  ctx.fillText('log T (K)', W/2-25, H-10);
+  ctx.save(); ctx.translate(12,H/2); ctx.rotate(-Math.PI/2); ctx.fillText('log L', 0,0); ctx.restore();
+
+  ctx.fillStyle='#4aa3ff';
+  for (const r of rows) {
+    const x = tx(r.logT), y = ty(r.logL);
+    ctx.fillRect(x-1, y-1, 2, 2);
+  }
+}
+
+
+</script>
+</body>
+</html>

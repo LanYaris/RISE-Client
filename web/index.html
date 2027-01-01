@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RISE · 恒星演化模拟</title>
+<link rel="icon" href="_resources/RISE.png" type="image/png">
+<style>
+:root {
+  --primary: #1677ff;
+  --primary-dark: #0d5fd6;
+  --primary-light: #e6f0ff;
+  --on-primary: #ffffff;
+
+  --bg: #0b1020;
+  --bg-alt: #10162b;
+  --panel: #141b30;
+  --panel-2: #19223d;
+  --border: #263252;
+  --text: #eef2ff;
+  --text-sub: #9aa7c7;
+  --text-hint: #667399;
+
+  --shadow: 0 10px 30px rgba(0,0,0,0.35);
+  --radius: 0px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: "Roboto", "Microsoft YaHei", "SimHei", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.65;
+  overflow-x: hidden;
+}
+
+::selection { background: var(--primary); color: #fff; }
+
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ---------- 顶部导航 ---------- */
+.nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(11, 16, 32, 0.88);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-in {
+  max-width: 1180px; margin: 0 auto;
+  padding: 0 20px; height: 60px;
+  display: flex; align-items: center; gap: 24px;
+}
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 800; font-size: 17px; letter-spacing: 0.5px;
+}
+.brand-mark {
+  width: 30px; height: 30px; background: var(--primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 800; color: #fff;
+}
+.nav-links {
+  display: flex; align-items: center; gap: 20px;
+  margin-left: 12px; font-size: 13.5px;
+}
+.nav-links a {
+  color: var(--text-sub); transition: color 0.15s;
+}
+.nav-links a:hover { color: var(--primary); text-decoration: none; }
+
+.nav-right {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 10px;
+}
+.color-pick {
+  width: 32px; height: 28px; padding: 0;
+  border: 1px solid var(--border); background: transparent; cursor: pointer;
+}
+.nav-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 7px 14px; background: var(--primary); color: #fff;
+  font-size: 13px; font-weight: 600;
+  border: 1px solid var(--primary);
+  transition: background 0.15s, border-color 0.15s;
+}
+.nav-btn:hover { background: var(--primary-dark); border-color: var(--primary-dark); text-decoration: none; }
+
+/* ---------- Hero ---------- */
+.hero {
+  position: relative;
+  padding: 72px 20px 56px;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(22,119,255,0.16), transparent 55%),
+    radial-gradient(ellipse at 80% 30%, rgba(0,180,255,0.10), transparent 50%),
+    var(--bg);
+}
+.hero-in {
+  max-width: 1180px; margin: 0 auto;
+  display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center;
+}
+.hero-tag {
+  display: inline-block;
+  font-size: 11px; font-weight: 700; letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--primary);
+  border: 1px solid var(--primary);
+  padding: 3px 8px; margin-bottom: 16px;
+}
+.hero h1 {
+  font-size: clamp(30px, 4.6vw, 50px);
+  line-height: 1.12; letter-spacing: -0.02em;
+  margin-bottom: 16px;
+}
+.hero h1 span {
+  background: linear-gradient(135deg, var(--primary), #00d2ff);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
+.hero p.lead {
+  font-size: 15px; color: var(--text-sub);
+  max-width: 52ch; margin-bottom: 24px;
+}
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 11px 20px; font-size: 14px; font-weight: 600;
+  border: 1px solid transparent; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  font-family: inherit;
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); text-decoration: none; }
+.btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+.btn-outline:hover { border-color: var(--primary); color: var(--primary); text-decoration: none; }
+
+.hero-meta {
+  display: flex; gap: 18px; flex-wrap: wrap;
+  font-size: 12px; color: var(--text-hint);
+}
+.hero-meta b { color: var(--text-sub); }
+
+/* 右侧模拟窗口 */
+.preview-window {
+  background: #000; border: 1px solid var(--border);
+  box-shadow: var(--shadow); position: relative;
+}
+.preview-topbar {
+  height: 34px; background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 12px; gap: 8px;
+  font-size: 12px; color: var(--text-sub);
+}
+.preview-dot { width: 8px; height: 8px; background: var(--primary); display: inline-block; }
+.preview-canvas-wrap {
+  position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000;
+}
+.preview-canvas-wrap canvas {
+  width: 100%; height: 100%; display: block;
+}
+
+/* ---------- Section 通用 ---------- */
+.section {
+  max-width: 1180px; margin: 0 auto;
+  padding: 64px 20px;
+}
+.section-head { margin-bottom: 28px; }
+.section-head .eyebrow {
+  font-size: 11px; font-weight: 700; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--primary); margin-bottom: 8px;
+}
+.section-head h2 {
+  font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.01em; margin-bottom: 8px;
+}
+.section-head p { font-size: 14px; color: var(--text-sub); max-width: 64ch; }
+
+/* ---------- 特性网格 ---------- */
+.feature-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+.feature-card {
+  background: var(--panel); border: 1px solid var(--border);
+  padding: 18px 18px 16px; transition: border-color 0.15s, transform 0.15s;
+}
+.feature-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+.feature-icon {
+  width: 38px; height: 38px; background: var(--primary-light);
+  color: var(--primary); display: flex; align-items: center; justify-content: center;
+  font-size: 18px; margin-bottom: 12px;
+}
+.feature-card h3 { font-size: 15px; margin-bottom: 6px; }
+.feature-card p { font-size: 13px; color: var(--text-sub); line-height: 1.6; }
+
+/* ---------- 可视化展示区 ---------- */
+.viz-section {
+  background: var(--bg-alt);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.viz-layout {
+  display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start;
+}
+.viz-canvas-panel {
+  background: #000; border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.viz-canvas-panel canvas { width: 100%; display: block; aspect-ratio: 16/9; }
+.viz-controls {
+  background: var(--panel); border: 1px solid var(--border);
+  padding: 16px; display: flex; flex-direction: column; gap: 12px;
+}
+.viz-controls h3 { font-size: 14px; margin-bottom: 2px; }
+.viz-controls .hint { font-size: 12px; color: var(--text-hint); line-height: 1.5; }
+.viz-row { display: flex; flex-direction: column; gap: 4px; }
+.viz-row label { font-size: 12px; color: var(--text-sub); }
+.viz-row select, .viz-row input {
+  width: 100%; padding: 8px 10px;
+  background: var(--bg); color: var(--text);
+  border: 1px solid var(--border); font-family: inherit; font-size: 13px;
+}
+.viz-row select:focus, .viz-row input:focus { outline: none; border-color: var(--primary); }
+.viz-status { font-size: 12px; color: var(--primary); min-height: 18px; }
+
+/* ---------- 知识卡 ---------- */
+.knowledge-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.knowledge-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  padding: 18px;
+}
+.knowledge-card h3 { font-size: 15px; margin-bottom: 8px; }
+.knowledge-card p { font-size: 13px; color: var(--text-sub); line-height: 1.65; }
+.knowledge-card code {
+  font-family: Consolas, Monaco, monospace; font-size: 12px;
+  background: var(--panel-2); border: 1px solid var(--border);
+  padding: 1px 5px; color: var(--primary);
+}
+
+/* ---------- 下载区 ---------- */
+.download-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 14px;
+}
+.download-card {
+  background: var(--panel); border: 1px solid var(--border);
+  padding: 18px; display: flex; flex-direction: column; gap: 8px;
+}
+.download-card strong { font-size: 15px; }
+.download-card small { font-size: 12px; color: var(--text-hint); }
+.download-card .btn { margin-top: 8px; width: 100%; }
+
+/* ---------- 鸣谢 ---------- */
+.credits {
+  background: var(--panel); border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  padding: 20px; max-width: 820px;
+  display: flex; flex-direction: column; gap: 16px;
+}
+.credits-item strong { display: block; font-size: 14px; margin-bottom: 4px; }
+.credits-item p { font-size: 13px; color: var(--text-sub); line-height: 1.65; margin-bottom: 8px; }
+.credits-link {
+  display: inline-block; font-size: 12.5px; font-weight: 600;
+  color: var(--primary); border: 1px solid var(--primary);
+  padding: 5px 10px;
+}
+.credits-link:hover { background: var(--primary); color: #fff; text-decoration: none; }
+
+/* ---------- 页脚 ---------- */
+.footer {
+  border-top: 1px solid var(--border);
+  padding: 28px 20px 40px;
+  text-align: center; font-size: 12px; color: var(--text-hint);
+}
+.footer b { color: var(--text-sub); }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 920px) {
+  .hero-in { grid-template-columns: 1fr; }
+  .viz-layout { grid-template-columns: 1fr; }
+  .nav-links { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<header class="nav">
+  <div class="nav-in">
+    <div class="brand">
+      <div class="brand-mark">R</div>
+      <span>RISE</span>
+    </div>
+    <nav class="nav-links">
+      <a href="#features">特性</a>
+      <a href="#visualize">可视化</a>
+      <a href="#knowledge">档案库</a>
+      <a href="#download">下载</a>
+      <a href="#about">鸣谢</a>
+    </nav>
+    <div class="nav-right">
+      <input type="color" class="color-pick" id="themePicker" value="#1677ff" title="切换主题色">
+      <a class="nav-btn" href="#download">获取 RISE</a>
+    </div>
+  </div>
+</header>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-in">
+    <div>
+      <div class="hero-tag">Hurley 2000 / 2100 · 离线 WASM 引擎</div>
+      <h1>把一颗恒星的<span>一生</span>，装进浏览器和口袋。</h1>
+      <p class="lead">
+        RISE 是一款基于快速恒星演化拟合模型的离线模拟器。调整初始质量、金属丰度与步长，
+        实时生成赫罗图、演化数据表与恒星外观可视化，支持直接导出 MP4 / PNG / CSV。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#download">下载离线 APK</a>
+        <a class="btn btn-outline" href="#visualize">先看演化可视化</a>
+      </div>
+      <div class="hero-meta">
+        <span><b>引擎</b> Hurley 2000 / 2100</span>
+        <span><b>运行</b> 本地 WASM，无需联网</span>
+        <span><b>导出</b> MP4 · PNG · CSV</span>
+      </div>
+    </div>
+
+    <div class="preview-window">
+      <div class="preview-topbar">
+        <span class="preview-dot"></span>
+        <span>RISE Client · 演化可视化</span>
+      </div>
+      <div class="preview-canvas-wrap">
+        <canvas id="heroCanvas" width="1280" height="720"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 特性 -->
+<section class="section" id="features">
+  <div class="section-head">
+    <div class="eyebrow">Features</div>
+    <h2>为恒星演化演示而生的轻量工具</h2>
+    <p>不依赖云端、不依赖重型数值求解器；打开即算，算完即看，看完即导出。</p>
+  </div>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-icon">⚡</div>
+      <h3>毫秒级解析拟合</h3>
+      <p>基于 Hurley (2000/2100) 分段解析公式，覆盖主序、巨星支、AGB、白矮星、中子星与黑洞阶段。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📈</div>
+      <h3>动态赫罗图</h3>
+      <p>坐标轴随数据自动缩放，轨迹按黑体辐射色着色；支持对数温度/光度刻度与当前点高亮。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🌞</div>
+      <h3>恒星外观渲染</h3>
+      <p>黑体辐射色底色 + 双层循环对流贴图 + 外/内光晕遮罩；可按温度映射高饱和度光谱渐变。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎞️</div>
+      <h3>真实时间轴补间</h3>
+      <p>主序阶段自动压缩时间轴并做相邻行插值，播放与导出均平滑，不再卡帧或跳点。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📦</div>
+      <h3>离线导出</h3>
+      <p>WebCodecs + mp4-muxer 直接生成 MP4；PNG 赫罗图与 CSV 表格一键保存到相册/下载目录。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📚</div>
+      <h3>内置硬核档案库</h3>
+      <p>从核反应链、简并压到 Hurley 阶段编号对照，全部内置离线可查。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 可视化展示 -->
+<section class="section viz-section" id="visualize">
+  <div class="section-head">
+    <div class="eyebrow">Live Demo</div>
+    <h2>演化可视化 · 网页实时演示</h2>
+    <p>下方为浏览器内的简化演示，真实客户端支持更完整的参数、导出与恒星贴图设置。</p>
+  </div>
+
+  <div class="viz-layout">
+    <div class="viz-canvas-panel">
+      <canvas id="demoCanvas" width="1280" height="720"></canvas>
+    </div>
+    <div class="viz-controls">
+      <h3>演示控制</h3>
+      <div class="viz-row">
+        <label>初始质量 (M☉)</label>
+        <select id="demoMass">
+          <option value="1">1.0 M☉ · 太阳</option>
+          <option value="5">5.0 M☉ · 中质量</option>
+          <option value="25">25.0 M☉ · 大质量</option>
+        </select>
+      </div>
+      <div class="viz-row">
+        <label>循环时长 (秒)</label>
+        <input id="demoDuration" type="number" value="15" min="5" max="60">
+      </div>
+      <div class="viz-row">
+        <label>颜色映射</label>
+        <select id="demoColorMode">
+          <option value="blackbody">黑体辐射</option>
+          <option value="spectral">高饱和度光谱</option>
+        </select>
+      </div>
+      <div class="viz-status" id="demoStatus">演示播放中…</div>
+      <div class="hint">
+        网页演示使用预置示例轨迹；桌面/APK 客户端会真实调用 WASM 引擎计算并允许导出。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 知识卡 -->
+<section class="section" id="knowledge">
+  <div class="section-head">
+    <div class="eyebrow">Archive</div>
+    <h2>档案库 · 硬核恒星演化知识</h2>
+    <p>客户端的档案库内置三套模块，官网这里先放摘要。</p>
+  </div>
+  <div class="knowledge-grid">
+    <div class="knowledge-card">
+      <h3>萌新入门</h3>
+      <p>赫罗图怎么读、质量如何决定终局、参数怎么填、结果怎么解读，一页讲清。</p>
+    </div>
+    <div class="knowledge-card">
+      <h3>进阶恒星演化</h3>
+      <p>pp 链与 CNO 循环、简并压与氦闪、Reimers 星风、金属丰度 Z 效应、铁核坍缩与致密残骸。</p>
+    </div>
+    <div class="knowledge-card">
+      <h3>阶段说明</h3>
+      <p>完整 Hurley 阶段编号对照：11/12/21/22 主序与赫氏间隙、30/41/42/43/44 巨星与氦燃烧、51/52/91/92/93 AGB 与超新星、101–105 残骸。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 下载 -->
+<section class="section viz-section" id="download">
+  <div class="section-head">
+    <div class="eyebrow">Download</div>
+    <h2>获取 RISE</h2>
+    <p>离线优先，无需 Google 服务。网页版可直接运行；Android 端推荐安装离线 APK。</p>
+  </div>
+  <div class="download-grid">
+    <div class="download-card">
+      <strong>RISE Client · Android APK</strong>
+      <small>离线安装包 · 含 WASM 引擎 · 支持 MP4/PNG/CSV 导出</small>
+      <a class="btn btn-primary" href="#" onclick="alert('请在此处放置 APK 下载链接'); return false;">下载 APK（占位）</a>
+    </div>
+    <div class="download-card">
+      <strong>RISE Web 离线包</strong>
+      <small>ZIP 解压即用 · 适合本地浏览器或 WebView 壳</small>
+      <a class="btn btn-outline" href="#" onclick="alert('请在此处放置 ZIP 下载链接'); return false;">下载离线包（占位）</a>
+    </div>
+    <div class="download-card">
+      <strong>WASM 引擎包</strong>
+      <small>H2000.wasm.js + rise_wasi.js · 供二次集成</small>
+      <a class="btn btn-outline" href="#" onclick="alert('请在此处放置引擎包链接'); return false;">下载引擎包（占位）</a>
+    </div>
+  </div>
+</section>
+
+<!-- 鸣谢 -->
+<section class="section" id="about">
+  <div class="section-head">
+    <div class="eyebrow">Credits</div>
+    <h2>特别鸣谢 &amp; 官方群</h2>
+  </div>
+  <div class="credits">
+    <div class="credits-item">
+      <strong>是蜡笔小新丫_</strong>
+      <p>
+        Kotlin 原生桥支持，使离线 APK 内的文件保存与设置持久化成为可能。
+        有想法的可以去看看他的「易打包」项目。
+      </p>
+      <a class="credits-link" href="https://space.bilibili.com/3493091640084796" target="_blank" rel="noopener">
+        B 站主页：space.bilibili.com/3493091640084796
+      </a>
+    </div>
+    <div class="credits-item">
+      <strong>球社 SphereStudio · 官方群聊</strong>
+      <p>
+        加入我们以获取 RISE 最新动态。发现漏洞、提出建议，或者单纯想和作者唠嗑，来者不拒（但你得有素质）。
+      </p>
+      <a class="credits-link" href="https://qm.qq.com/q/frowA0A00w" target="_blank" rel="noopener">
+        一键加入官方 QQ 群
+      </a>
+      <p style="margin-top:8px;font-size:12px;color:var(--text-hint);">
+        作者 QQ：<code>3960981126</code>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div><b>RISE Client</b> · 基于 Hurley (2000/2100) 快速恒星演化模型</div>
+  <div style="margin-top:6px;">结果仅供参考，切勿作为科研唯一标准。</div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ========== 主题色实时切换 ========== */
+  function hexToRgb(hex) {
+    const h = hex.replace('#', '');
+    const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+    const n = parseInt(full, 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0; const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+        case g: h = (b - r) / d + 2; break;
+        case b: h = (r - g) / d + 4; break;
+      }
+      h /= 6;
+    }
+    return { h, s, l };
+  }
+  function hslToRgb(h, s, l) {
+    let r, g, b;
+    if (s === 0) r = g = b = l;
+    else {
+      const hue2rgb = (p, q, t) => {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1 / 6) return p + (q - p) * 6 * t;
+        if (t < 1 / 2) return q;
+        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+        return p;
+      };
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      r = hue2rgb(p, q, h + 1 / 3);
+      g = hue2rgb(p, q, h);
+      b = hue2rgb(p, q, h - 1 / 3);
+    }
+    return { r: Math.round(r * 255), g: Math.round(g * 255), b: Math.round(b * 255) };
+  }
+  function rgbToHex(r, g, b) {
+    const h = x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0');
+    return '#' + h(r) + h(g) + h(b);
+  }
+  function applyTheme(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    const { h, s, l } = rgbToHsl(r, g, b);
+    const sn = Math.max(0.35, Math.min(0.95, s));
+    const ln = Math.max(0.36, Math.min(0.68, l));
+    const p = hslToRgb(h, sn, ln);
+    const pd = hslToRgb(h, sn, Math.max(0.18, ln - 0.12));
+    const pl = hslToRgb(h, Math.max(0.25, sn * 0.7), 0.93);
+    document.documentElement.style.setProperty('--primary', rgbToHex(p.r, p.g, p.b));
+    document.documentElement.style.setProperty('--primary-dark', rgbToHex(pd.r, pd.g, pd.b));
+    document.documentElement.style.setProperty('--primary-light', rgbToHex(pl.r, pl.g, pl.b));
+    try { localStorage.setItem('rise_site_color', hex); } catch (_) {}
+  }
+  const picker = document.getElementById('themePicker');
+  if (picker) {
+    let saved = '';
+    try { saved = localStorage.getItem('rise_site_color') || ''; } catch (_) {}
+    if (/^#[0-9a-fA-F]{6}$/.test(saved)) {
+      picker.value = saved;
+      applyTheme(saved);
+    } else {
+      applyTheme(picker.value);
+    }
+    picker.addEventListener('input', () => applyTheme(picker.value));
+  }
+
+  /* ========== 简化演化轨迹生成（官网演示用） ========== */
+  function generateDemoTrack(mass) {
+    const rows = [];
+    const N = 260;
+    const logT0 = 4.25 + Math.log10(Math.pow(mass, 0.4));
+    const logL0 = Math.log10(Math.pow(mass, 3.5));
+
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1);
+      let logT = logT0, logL = logL0;
+
+      if (u < 0.55) {
+        const uu = u / 0.55;
+        logT = logT0 - uu * 0.28;
+        logL = logL0 + uu * 0.45;
+      } else if (u < 0.78) {
+        const uu = (u - 0.55) / 0.23;
+        logT = logT0 - 0.28 - uu * 0.95;
+        logL = logL0 + 0.45 + uu * 1.9;
+      } else if (u < 0.9) {
+        const uu = (u - 0.78) / 0.12;
+        logT = logT0 - 1.23 + uu * 0.35;
+        logL = logL0 + 2.35 - uu * 0.25;
+      } else {
+        const uu = (u - 0.9) / 0.1;
+        logT = logT0 - 0.88 - uu * 0.4;
+        logL = logL0 + 2.1 - uu * 2.6;
+      }
+
+      const T = Math.pow(10, logT);
+      const L = Math.pow(10, logL);
+      rows.push({ u, logT, logL, T, L });
+    }
+    return rows;
+  }
+
+  /* ========== 颜色映射 ========== */
+  function blackbodyColor(T) {
+    if (!T || !isFinite(T) || T <= 0) return 'rgb(255,255,255)';
+    let temp = T / 100, r, g, b;
+    if (temp <= 66) r = 255;
+    else { r = temp - 60; r = 329.698727446 * Math.pow(r, -0.1332047592); r = Math.max(0, Math.min(255, r)); }
+    if (temp <= 66) { g = temp; g = 99.4708025861 * Math.log(g) - 161.1195681661; g = Math.max(0, Math.min(255, g)); }
+    else { g = temp - 60; g = 288.1221695283 * Math.pow(g, -0.0755148492); g = Math.max(0, Math.min(255, g)); }
+    if (temp >= 66) b = 255;
+    else if (temp <= 19) b = 0;
+    else { b = temp - 10; b = 138.5177312231 * Math.log(b) - 305.0447927307; b = Math.max(0, Math.min(255, b)); }
+    return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+  }
+
+  const SPECTRAL = [
+    [2800,  [255, 40, 40]],
+    [3800,  [255, 130, 20]],
+    [5200,  [255, 220, 60]],
+    [6800,  [255, 250, 220]],
+    [9000,  [255, 255, 255]],
+    [20000, [80, 150, 255]],
+    [35000, [30, 70, 220]]
+  ];
+  function spectralColor(T) {
+    if (!T || T <= 0) return 'rgb(255,255,255)';
+    const t = Math.max(2500, Math.min(40000, T));
+    for (let i = 1; i < SPECTRAL.length; i++) {
+      const [t2, c2] = SPECTRAL[i], [t1, c1] = SPECTRAL[i - 1];
+      if (t <= t2) {
+        const f = (Math.log(t) - Math.log(t1)) / (Math.log(t2) - Math.log(t1));
+        return `rgb(${Math.round(c1[0] + (c2[0] - c1[0]) * f)}, ${Math.round(c1[1] + (c2[1] - c1[1]) * f)}, ${Math.round(c1[2] + (c2[2] - c1[2]) * f)})`;
+      }
+    }
+    const l = SPECTRAL[SPECTRAL.length - 1][1];
+    return `rgb(${l[0]}, ${l[1]}, ${l[2]})`;
+  }
+
+  /* ========== 演示画布渲染 ========== */
+  let demoTrack = generateDemoTrack(1);
+  let demoColorMode = 'blackbody';
+  let demoDuration = 15;
+  let demoStart = performance.now();
+
+  const heroCanvas = document.getElementById('heroCanvas');
+  const heroCtx = heroCanvas.getContext('2d');
+  const demoCanvas = document.getElementById('demoCanvas');
+  const demoCtx = demoCanvas.getContext('2d');
+  const demoStatus = document.getElementById('demoStatus');
+
+  function colorForT(T) {
+    return demoColorMode === 'spectral' ? spectralColor(T) : blackbodyColor(T);
+  }
+
+  function renderScene(ctx, W, H, progress) {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+
+    const scale = W / 1280;
+    const pad = 24 * scale;
+
+    const hrX = pad * 1.4, hrY = pad * 1.4;
+    const hrSize = Math.min(W * 0.42, H * 0.72);
+
+    // ---- 赫罗图 ----
+    const plotPad = { l: 0, r: 58 * scale, t: 14 * scale, b: 36 * scale };
+    const plotW = hrSize - plotPad.l - plotPad.r;
+    const plotH = hrSize - plotPad.t - plotPad.b;
+    const xmin = 3.3, xmax = 4.7, ymin = -3, ymax = 7;
+    const tx = v => hrX + plotPad.l + ((xmax - v) / (xmax - xmin)) * plotW;
+    const ty = v => hrY + plotPad.t + ((ymax - v) / (ymax - ymin)) * plotH;
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.2 * scale;
+    ctx.strokeRect(hrX + plotPad.l, hrY + plotPad.t, plotW, plotH);
+
+    ctx.strokeStyle = '#666';
+    ctx.fillStyle = '#aaa';
+    ctx.font = `${12 * scale}px monospace`;
+    ctx.textAlign = 'left';
+    for (let l = -3; l <= 7; l++) {
+      const py = ty(l);
+      ctx.beginPath();
+      ctx.moveTo(hrX + plotPad.l + plotW, py);
+      ctx.lineTo(hrX + plotPad.l + plotW + 5 * scale, py);
+      ctx.stroke();
+      ctx.fillText(String(l), hrX + plotPad.l + plotW + 8 * scale, py + 4 * scale);
+    }
+    ctx.textAlign = 'center';
+    for (let t = 3.5; t <= 4.5; t += 0.25) {
+      const px = tx(t);
+      ctx.beginPath();
+      ctx.moveTo(px, hrY + plotPad.t + plotH);
+      ctx.lineTo(px, hrY + plotPad.t + plotH + 5 * scale);
+      ctx.stroke();
+      ctx.fillText(t.toFixed(2), px, hrY + plotPad.t + plotH + 16 * scale);
+    }
+
+    ctx.fillStyle = '#fff';
+    ctx.font = `bold ${13 * scale}px serif`;
+    ctx.fillText('log T (K)', hrX + plotPad.l + plotW / 2, hrY + plotPad.t + plotH + 30 * scale);
+    ctx.save();
+    ctx.translate(hrX + plotPad.l + plotW + 36 * scale, hrY + plotPad.t + plotH / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.fillText('log L (L☉)', 0, 0);
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(hrX + plotPad.l, hrY + plotPad.t, plotW, plotH);
+    ctx.clip();
+
+    const upto = Math.max(2, Math.floor(progress * (demoTrack.length - 1)));
+    for (let i = 1; i <= upto; i++) {
+      const r1 = demoTrack[i - 1], r2 = demoTrack[i];
+      ctx.strokeStyle = colorForT(r2.T);
+      ctx.lineWidth = 2 * scale;
+      ctx.beginPath();
+      ctx.moveTo(tx(r1.logT), ty(r1.logL));
+      ctx.lineTo(tx(r2.logT), ty(r2.logL));
+      ctx.stroke();
+    }
+    const cur = demoTrack[upto];
+    if (cur) {
+      ctx.fillStyle = colorForT(cur.T);
+      ctx.beginPath();
+      ctx.arc(tx(cur.logT), ty(cur.logL), 4 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1 * scale;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // ---- 恒星 ----
+    if (cur) {
+      const cx = W * 0.72;
+      const cy = H * 0.5;
+      const maxR = Math.min(W * 0.18, H * 0.30);
+      const rr = Math.max(10 * scale, maxR * (0.35 + 0.6 * Math.min(1, cur.L / 1000)));
+      const col = colorForT(cur.T);
+      const rgb = (col.match(/\d+/g) || [255, 255, 255]).map(Number);
+      const [r, g, b] = rgb;
+
+      // 外光晕
+      const glow = ctx.createRadialGradient(cx, cy, rr * 0.95, cx, cy, rr * 1.75);
+      glow.addColorStop(0, `rgba(${r},${g},${b},0.55)`);
+      glow.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rr * 1.75, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 恒星主体
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = col;
+      ctx.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+
+      // 简单动态纹理
+      const t = performance.now() * 0.0003;
+      ctx.globalCompositeOperation = 'overlay';
+      ctx.globalAlpha = 0.35;
+      for (let i = 0; i < 28; i++) {
+        const a = i * 2.399 + t * 2;
+        const d = ((i * 37) % 100) / 100 * rr * 0.85;
+        const px = cx + Math.cos(a) * d;
+        const py = cy + Math.sin(a) * d;
+        const br = rr * (0.06 + (i % 5) * 0.02);
+        const g2 = ctx.createRadialGradient(px, py, 0, px, py, br);
+        const bright = i % 2 === 0;
+        g2.addColorStop(0, bright ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.6)');
+        g2.addColorStop(1, 'rgba(128,128,128,0)');
+        ctx.fillStyle = g2;
+        ctx.beginPath();
+        ctx.arc(px, py, br, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // ---- 底部进度条 ----
+    const barX = W * 0.06;
+    const barY = H - 26 * scale;
+    const barW = W * 0.22;
+    const barH = 8 * scale;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(barX, barY, barW, barH);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1 * scale;
+    ctx.strokeRect(barX, barY, barW, barH);
+    ctx.fillStyle = '#5fd35f';
+    ctx.fillRect(barX + 1.5 * scale, barY + 1.5 * scale, (barW - 3 * scale) * progress, barH - 3 * scale);
+  }
+
+  function loop(now) {
+    if (!demoStart) demoStart = now;
+    const elapsed = (now - demoStart) / 1000;
+    const progress = (elapsed % demoDuration) / demoDuration;
+
+    renderScene(heroCtx, heroCanvas.width, heroCanvas.height, progress);
+    renderScene(demoCtx, demoCanvas.width, demoCanvas.height, progress);
+
+    const upto = Math.max(0, Math.floor(progress * (demoTrack.length - 1)));
+    const cur = demoTrack[upto];
+    if (cur && demoStatus) {
+      demoStatus.textContent =
+        `演示播放中 · 温度 ${Math.round(cur.T)} K · 光度 ${cur.L.toExponential(2)} L☉ · 进度 ${(progress * 100).toFixed(0)}%`;
+    }
+
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  /* ========== 演示控件 ========== */
+  const massSel = document.getElementById('demoMass');
+  const durInput = document.getElementById('demoDuration');
+  const cmodeSel = document.getElementById('demoColorMode');
+
+  if (massSel) {
+    massSel.addEventListener('change', () => {
+      demoTrack = generateDemoTrack(parseFloat(massSel.value) || 1);
+      demoStart = performance.now();
+    });
+  }
+  if (durInput) {
+    durInput.addEventListener('change', () => {
+      demoDuration = Math.max(5, Math.min(60, parseFloat(durInput.value) || 15));
+      demoStart = performance.now();
+    });
+  }
+  if (cmodeSel) {
+    cmodeSel.addEventListener('change', () => {
+      demoColorMode = cmodeSel.value;
+    });
+  }
+
+})();
+</script>
+</body>
+</html>

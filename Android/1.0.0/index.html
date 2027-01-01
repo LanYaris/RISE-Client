@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RISE Client · Android 7.0 风格</title>
+<style>
+:root {
+  --primary: #1677ff;
+  --primary-dark: #0d5fd6;
+  --primary-light: #e6f0ff;
+  --on-primary: #ffffff;
+  --bg-body: #f5f6f8;
+  --bg-white: #ffffff;
+  --bg-panel: #fafafa;
+  --border: #e0e0e0;
+  --border-strong: #bdbdbd;
+  --text-main: #212121;
+  --text-sub: #757575;
+  --text-hint: #9e9e9e;
+  --ripple-color: rgba(22, 119, 255, 0.22);
+  --shadow-1: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08);
+  --shadow-2: 0 3px 6px rgba(0,0,0,0.14), 0 2px 4px rgba(0,0,0,0.10);
+  --header-height: 48px;
+  --control-width: 264px;
+  --drawer-width: 280px;
+}
+* { box-sizing: border-box; outline: none; -webkit-tap-highlight-color: transparent; font-family: "Roboto", "SimHei", "Microsoft YaHei", -apple-system, sans-serif; }
+html, body { margin: 0; padding: 0; height: 100%; background: var(--bg-body); color: var(--text-main); font-size: 14px; overflow: hidden; }
+
+#loader { position: fixed; inset: 0; z-index: 9999; background: var(--bg-white); display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.35s; }
+.spinner { width: 40px; height: 40px; border: 3px solid #e0e0e0; border-top-color: var(--primary); border-radius: 50%; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loader-text { margin-top: 16px; color: var(--text-sub); font-size: 13px; letter-spacing: 0.3px; }
+
+.mobile-topbar { height: var(--header-height); background: var(--primary); color: #fff; display: flex; align-items: center; padding: 0 8px; flex-shrink: 0; box-shadow: var(--shadow-1); z-index: 100; position: relative; }
+.menu-btn { width: 44px; height: 44px; border: none; background: transparent; color: #fff; font-size: 20px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.15s; flex-shrink: 0; }
+.menu-btn:hover { background: rgba(255,255,255,0.15); }
+.menu-btn:active { background: rgba(255,255,255,0.25); }
+.mobile-title { font-weight: 600; font-size: 15px; letter-spacing: 0.4px; margin-left: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.app-shell { display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden; }
+
+.sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: var(--drawer-width); max-width: 84%; background: var(--bg-white); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; z-index: 200; transform: translate3d(-100%, 0, 0); transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 2px 0 12px rgba(0,0,0,0.18); }
+.sidebar.open { transform: translate3d(0, 0, 0); }
+.sidebar-header { height: var(--header-height); display: flex; align-items: center; gap: 10px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--border); background: var(--primary); color: #fff; flex-shrink: 0; }
+.brand-mark { width: 26px; height: 26px; background: rgba(255,255,255,0.2); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+.sidebar-title { font-weight: 700; font-size: 15px; letter-spacing: 0.4px; line-height: 1; }
+.sidebar-subtitle { font-size: 10px; opacity: 0.8; letter-spacing: 0.3px; margin-top: 2px; }
+.drawer-close { margin-left: auto; background: none; border: none; color: #fff; font-size: 18px; line-height: 1; padding: 6px 8px; cursor: pointer; transition: background 0.15s; flex-shrink: 0; }
+.drawer-close:hover { background: rgba(255,255,255,0.18); }
+
+.nav-menu { flex: 1; padding: 8px 0; overflow-y: auto; scrollbar-width: thin; }
+.nav-menu::-webkit-scrollbar { width: 6px; }
+.nav-menu::-webkit-scrollbar-thumb { background: var(--border-strong); }
+.nav-section-label { font-size: 10px; font-weight: 700; color: var(--text-hint); text-transform: uppercase; letter-spacing: 1px; padding: 14px 16px 6px; }
+.nav-item { width: 100%; text-align: left; padding: 12px 16px; border: none; background: transparent; cursor: pointer; font-family: inherit; font-size: 13.5px; color: var(--text-main); display: flex; align-items: center; gap: 14px; transition: background 0.15s; position: relative; overflow: hidden; }
+.nav-item svg { width: 20px; height: 20px; fill: currentColor; flex: 0 0 20px; color: var(--text-sub); transition: color 0.15s; }
+.nav-item:hover { background: #f5f5f5; }
+.nav-item:active { background: #eeeeee; }
+.nav-item.active { background: var(--primary-light); color: var(--primary); font-weight: 600; }
+.nav-item.active::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--primary); }
+.nav-item.active svg { color: var(--primary); }
+
+.sidebar-footer { border-top: 1px solid var(--border); padding: 12px 16px; flex-shrink: 0; }
+.theme-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.theme-label { font-size: 11px; color: var(--text-sub); margin-right: 4px; font-weight: 500; }
+.theme-dot { width: 22px; height: 22px; border: 2px solid transparent; cursor: pointer; transition: transform 0.15s, border-color 0.15s; flex-shrink: 0; }
+.theme-dot:hover { transform: scale(1.12); }
+.theme-dot.active { border-color: var(--text-main); }
+.footer-note { font-size: 10px; color: var(--text-hint); letter-spacing: 0.2px; }
+
+#overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 150; display: none; }
+
+.main-container { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; min-height: 0; }
+.page { display: none; width: 100%; height: 100%; }
+.page.active { display: flex; }
+.workspace { flex: 1; overflow: hidden; min-height: 0; }
+
+.control-panel { width: var(--control-width); background: var(--bg-white); border-right: 1px solid var(--border); padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; flex-shrink: 0; scrollbar-width: thin; }
+.control-panel::-webkit-scrollbar { width: 6px; }
+.control-panel::-webkit-scrollbar-thumb { background: var(--border-strong); }
+.panel-title { font-size: 11px; font-weight: 700; color: var(--text-sub); text-transform: uppercase; letter-spacing: 1px; padding-bottom: 8px; border-bottom: 1px solid var(--border); margin-bottom: 2px; }
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-label { font-size: 12px; color: var(--text-sub); font-weight: 500; }
+input[type="number"] { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 0; font-family: inherit; font-size: 13px; background: var(--bg-white); color: var(--text-main); transition: border-color 0.15s, box-shadow 0.15s; }
+input[type="number"]:hover { border-color: var(--border-strong); }
+input[type="number"]:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+
+.btn-primary { background: var(--primary); color: var(--on-primary); border: none; padding: 10px 16px; cursor: pointer; font-family: inherit; font-size: 13.5px; font-weight: 600; letter-spacing: 0.3px; text-transform: uppercase; margin-top: 6px; transition: background 0.15s, box-shadow 0.15s; box-shadow: var(--shadow-1); position: relative; overflow: hidden; }
+.btn-primary:hover:not(:disabled) { background: var(--primary-dark); box-shadow: var(--shadow-2); }
+.btn-primary:active:not(:disabled) { box-shadow: none; }
+.btn-primary:disabled { background: #e0e0e0; color: #9e9e9e; box-shadow: none; cursor: not-allowed; }
+.status-text { text-align: center; font-size: 12px; margin-top: 4px; min-height: 16px; color: var(--text-sub); transition: color 0.2s; }
+
+.viz-panel { flex: 1; display: flex; flex-direction: row; background: var(--bg-body); overflow: hidden; padding: 12px; gap: 12px; min-width: 0; min-height: 0; }
+.chart-wrapper { flex: 1; background: var(--bg-white); border: 1px solid var(--border); position: relative; min-width: 0; min-height: 0; overflow: hidden; box-shadow: var(--shadow-1); }
+canvas { width: 100%; height: 100%; display: block; }
+.data-wrapper { flex: 1; background: var(--bg-white); border: 1px solid var(--border); display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; box-shadow: var(--shadow-1); }
+.table-header { padding: 10px 14px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; background: var(--bg-panel); flex-shrink: 0; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-sub); }
+.table-body { flex: 1; overflow: auto; scrollbar-width: thin; min-height: 0; }
+.table-body::-webkit-scrollbar { width: 8px; height: 8px; }
+.table-body::-webkit-scrollbar-thumb { background: var(--border-strong); }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { position: sticky; top: 0; background: var(--bg-panel); color: var(--text-sub); text-align: left; padding: 8px 10px; border-bottom: 2px solid var(--border); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; z-index: 1; white-space: nowrap; }
+td { padding: 7px 10px; border-bottom: 1px solid #eeeeee; color: var(--text-main); white-space: nowrap; font-size: 12px; }
+tr:hover td { background: var(--primary-light); }
+tr:last-child td { border-bottom: none; }
+.col-index { width: 40px; color: var(--text-hint); font-size: 11px; text-align: right; }
+
+.simple-page { padding: 24px; overflow-y: auto; flex-direction: column; background: var(--bg-body); gap: 14px; scrollbar-width: thin; }
+.simple-page::-webkit-scrollbar { width: 6px; }
+.simple-page::-webkit-scrollbar-thumb { background: var(--border-strong); }
+.simple-page h2 { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: 0.2px; }
+.simple-page p { font-size: 13px; color: var(--text-sub); line-height: 1.6; max-width: 60ch; margin: 0; }
+.simple-page .btn-primary { width: fit-content; min-width: 140px; }
+
+.placeholder-box { background: var(--bg-white); border: 1px dashed var(--border-strong); padding: 24px; display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
+.placeholder-box .ph-title { font-size: 14px; font-weight: 600; color: var(--text-main); }
+.placeholder-box .ph-desc { font-size: 12.5px; color: var(--text-sub); line-height: 1.6; }
+
+/* ============================================================
+   导出工作台（Android 7.0 风格）
+   ============================================================ */
+#exp.simple-page { padding: 14px 18px; gap: 12px; overflow: hidden; }
+.export-workbench {
+  display: flex;
+  flex-direction: row;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.export-settings {
+  width: 280px;
+  flex-shrink: 0;
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-1);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.export-settings::-webkit-scrollbar { width: 6px; }
+.export-settings::-webkit-scrollbar-thumb { background: var(--border-strong); }
+.export-settings h3 {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-sub);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  margin: 8px 0 2px;
+}
+.export-settings h3:first-child { margin-top: 0; }
+.export-settings .form-group { gap: 4px; }
+.export-settings select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  font-family: inherit;
+  font-size: 13px;
+  background: var(--bg-white);
+  color: var(--text-main);
+  cursor: pointer;
+}
+.export-settings select:hover { border-color: var(--border-strong); }
+.export-settings select:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+
+.radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.radio-group label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 4px 2px;
+  color: var(--text-main);
+}
+.radio-group input[type="radio"],
+.export-settings input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.btn-secondary {
+  background: var(--bg-white);
+  color: var(--text-main);
+  border: 1px solid var(--border-strong);
+  padding: 9px 14px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  position: relative;
+  overflow: hidden;
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--bg-panel);
+  border-color: var(--text-sub);
+  box-shadow: var(--shadow-1);
+}
+.btn-secondary:active:not(:disabled) { box-shadow: none; }
+.btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.export-preview-panel {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: #000;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-1);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+.export-preview-panel canvas {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: #000;
+  display: block;
+  object-fit: contain;
+}
+.export-preview-bar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+  z-index: 5;
+}
+.export-preview-bar button {
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 6px 12px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.export-preview-bar button:hover { background: rgba(0, 0, 0, 0.9); }
+
+.export-status {
+  font-size: 12px;
+  color: var(--text-sub);
+  min-height: 18px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 6px;
+  background: #eeeeee;
+  overflow: hidden;
+  display: none;
+}
+.progress-bar.visible { display: block; }
+.progress-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--primary);
+  transition: width 0.08s linear;
+}
+
+.export-result {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--primary-light);
+  border-left: 3px solid var(--primary);
+}
+.export-result.visible { display: flex; }
+.export-result a {
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 13px;
+  text-decoration: none;
+  word-break: break-all;
+}
+.export-result a:hover { text-decoration: underline; }
+.export-result .result-meta { font-size: 11.5px; color: var(--text-sub); }
+
+/* 档案库占位列表 */
+.archive-list { display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
+.archive-item { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--bg-white); border: 1px solid var(--border); transition: box-shadow 0.15s, border-color 0.15s; cursor: default; opacity: 0.75; }
+.archive-item:hover { box-shadow: var(--shadow-2); border-color: var(--border-strong); }
+.archive-icon { width: 40px; height: 40px; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.archive-info { flex: 1; min-width: 0; }
+.archive-info strong { display: block; font-size: 13.5px; font-weight: 600; }
+.archive-info small { font-size: 12px; color: var(--text-sub); }
+.archive-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-hint); border: 1px solid var(--border); padding: 2px 6px; }
+
+.astronav-frame-wrap { flex: 1; min-height: 320px; background: var(--bg-white); border: 1px solid var(--border); position: relative; box-shadow: var(--shadow-1); display: flex; flex-direction: column; }
+.astronav-frame-wrap iframe { flex: 1; width: 100%; border: none; display: block; background: #fff; min-height: 320px; }
+
+.btn-ripple { position: relative; overflow: hidden; }
+.btn-ripple:after { content: ""; display: block; position: absolute; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none; background-image: radial-gradient(circle, var(--ripple-color) 10%, transparent 10.01%); background-repeat: no-repeat; background-position: 50%; transform: scale(10, 10); opacity: 0; transition: transform .5s, opacity 1s; }
+.btn-ripple:active:after { transform: scale(0, 0); opacity: .35; transition: 0s; }
+
+@media (max-width: 860px) {
+  .workspace { flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+  .workspace::-webkit-scrollbar { display: none; }
+  .control-panel { width: 100%; border-right: none; border-bottom: 1px solid var(--border); overflow-y: visible; }
+  .viz-panel { flex-direction: column; overflow: visible; }
+  .chart-wrapper { height: 320px; flex: none; }
+  .data-wrapper { height: 320px; flex: none; }
+
+  #exp.simple-page { overflow-y: auto; }
+  .export-workbench { flex-direction: column; overflow: visible; }
+  .export-settings { width: 100%; overflow-y: visible; }
+  .export-preview-panel { min-height: 240px; flex: none; height: 260px; }
+}
+@media (max-height: 560px) and (min-width: 600px) {
+  :root { --header-height: 40px; }
+  .sidebar-header { height: var(--header-height); }
+  .nav-item { padding: 9px 16px; font-size: 13px; }
+  .nav-section-label { padding: 10px 16px 4px; }
+  .sidebar-footer { padding: 8px 16px; }
+  .control-panel { padding: 10px; gap: 8px; }
+  .form-group { gap: 2px; }
+  input[type="number"] { padding: 5px 8px; font-size: 12px; }
+  .btn-primary { padding: 7px 12px; font-size: 12.5px; }
+  .viz-panel { padding: 8px; gap: 8px; }
+  .table-header { padding: 6px 10px; font-size: 11.5px; }
+  th, td { padding: 4px 8px; font-size: 11.5px; }
+  #exp.simple-page { padding: 8px 12px; gap: 8px; }
+  .export-settings { padding: 10px; gap: 8px; }
+}
+@media (max-height: 480px) and (min-width: 600px) {
+  .panel-title { padding-bottom: 4px; margin-bottom: 0; font-size: 10px; }
+  .form-label { font-size: 11px; }
+  input[type="number"] { padding: 4px 6px; }
+  .btn-primary { padding: 6px 10px; }
+  .status-text { font-size: 11px; min-height: 14px; }
+}
+</style>
+</head>
+<body>
+
+<div id="loader"><div class="spinner"></div><div class="loader-text">正在加载引擎...</div></div>
+<div id="overlay"></div>
+
+<div class="app-shell">
+  <header class="mobile-topbar">
+    <button class="menu-btn btn-ripple" id="menuBtn" aria-label="打开菜单">☰</button>
+    <span class="mobile-title">RISE Client</span>
+  </header>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-mark">R</div>
+      <div><div class="sidebar-title">RISE Client</div><div class="sidebar-subtitle">恒星演化模拟</div></div>
+      <button class="drawer-close" id="drawerClose" aria-label="关闭菜单">✕</button>
+    </div>
+    <nav class="nav-menu">
+      <div class="nav-section-label">工作区</div>
+      <button class="nav-item btn-ripple active" data-page="sim"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zm0 9l2.5-1.25L12 8.5l-2.5 1.25L12 11zm0 2.5l-5-2.5-5 2.5L12 22l10-8.5-5-2.5-5 2.5z"/></svg>恒星模拟</button>
+      <button class="nav-item btn-ripple" data-page="exp"><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>视频导出</button>
+      <button class="nav-item btn-ripple" data-page="archive"><svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg>档案库</button>
+      <div class="nav-section-label">导航</div>
+      <button class="nav-item btn-ripple" data-page="astronav"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>AstroNAV</button>
+      <div class="nav-section-label">信息</div>
+      <button class="nav-item btn-ripple" data-page="ab"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>关于引擎</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="theme-row">
+        <span class="theme-label">配色</span>
+        <div class="theme-dot active" data-theme="blue" style="background:#1677ff;"></div>
+        <div class="theme-dot" data-theme="coral" style="background:#ff7b5c;"></div>
+        <div class="theme-dot" data-theme="green" style="background:#4f8a6b;"></div>
+        <div class="theme-dot" data-theme="purple" style="background:#8b6bb8;"></div>
+      </div>
+      <div class="footer-note">v1.0.0 · WASM 离线引擎</div>
+    </div>
+  </aside>
+
+  <main class="main-container" id="mainContainer">
+    <section id="sim" class="page active workspace">
+      <div class="control-panel">
+        <div class="panel-title">参数设置</div>
+        <div class="form-group"><label class="form-label">初始质量 (M☉)</label><input id="m" type="number" value="1.00" step="0.1"></div>
+        <div class="form-group"><label class="form-label">金属丰度 (Z)</label><input id="z" type="number" value="0.02" step="0.001"></div>
+        <div class="form-group"><label class="form-label">最大演化时间 (Myr)</label><input id="t" type="number" value="15000"></div>
+        <div class="form-group"><label class="form-label">时间步长 (P1 / P2 / P3)</label><div style="display:flex;gap:6px;"><input id="p1" type="number" value="0.05" step="0.01"><input id="p2" type="number" value="0.01" step="0.01"><input id="p3" type="number" value="0.02" step="0.01"></div></div>
+        <div class="form-group"><label class="form-label">Reimers Neta</label><input id="neta" type="number" value="0.5" step="0.1"></div>
+        <div style="flex:1"></div>
+        <button class="btn-primary btn-ripple" id="runBtn" disabled>开始模拟计算</button>
+        <div class="status-text" id="statusText">等待引擎就绪...</div>
+      </div>
+      <div class="viz-panel">
+        <div class="chart-wrapper"><canvas id="hrChart"></canvas></div>
+        <div class="data-wrapper">
+          <div class="table-header"><span>演化数据表</span><span id="dataCount" style="font-weight:normal;color:var(--text-sub);font-size:12px;">共 0 行</span></div>
+          <div class="table-body" id="tableBody">
+            <table>
+              <thead><tr><th class="col-index">#</th><th>时间 (Myr)</th><th>类型</th><th>当前质量</th><th>核质量</th><th>光度 (L☉)</th><th>半径 (R☉)</th><th>温度 (K)</th></tr></thead>
+              <tbody id="dataTableBody"><tr><td colspan="8" style="text-align:center;padding:20px;color:#999;">暂无数据</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视频导出工作台 -->
+    <section id="exp" class="page simple-page">
+      <div class="export-workbench">
+        <div class="export-settings">
+          <h3>内容选择</h3>
+          <div class="radio-group">
+            <label><input type="radio" name="contentMode" value="hr" checked> 仅赫罗图</label>
+            <label><input type="radio" name="contentMode" value="info"> 仅信息栏</label>
+            <label><input type="radio" name="contentMode" value="hr_info"> 赫罗图 + 信息栏</label>
+            <label><input type="radio" name="contentMode" value="all"> 全部（含恒星、阶段名）</label>
+          </div>
+
+          <h3>视频参数</h3>
+          <div class="form-group">
+            <label class="form-label">分辨率</label>
+            <select id="res">
+              <option value="1280x720">720p (1280×720)</option>
+              <option value="1920x1080" selected>1080p (1920×1080)</option>
+              <option value="800x450">480p (800×450)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">码率</label>
+            <select id="bitrate">
+              <option value="2000000">高 (2 Mbps)</option>
+              <option value="1000000" selected>中 (1 Mbps)</option>
+              <option value="500000">低 (500 Kbps)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">播放模式</label>
+            <select id="mode">
+              <option value="realtime" selected>真实时间（按演化时长等比）</option>
+              <option value="frames">按帧数（均匀采样）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">成片时长 (秒) / 帧数</label>
+            <input type="number" id="duration" value="15" min="5" max="60">
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+            <input type="checkbox" id="skipMS"> 跳过主序
+          </label>
+
+          <button class="btn-primary btn-ripple" id="btnPreview">生成预览</button>
+          <button class="btn-primary btn-ripple" id="btnExportVideo">导出视频 (.mp4)</button>
+          <div class="progress-bar" id="exportProgress">
+            <div class="progress-bar-fill" id="exportProgressFill"></div>
+          </div>
+          <div class="export-status" id="status">等待开始...</div>
+
+          <h3>静态导出</h3>
+          <button class="btn-secondary btn-ripple" id="btnExportHR">导出赫罗图 (.png)</button>
+          <button class="btn-secondary btn-ripple" id="btnExportTable" style="margin-top:4px;">导出表格 (.csv)</button>
+
+          <div class="export-result" id="exportResult">
+            <a id="exportDownloadLink" href="#" download>下载视频</a>
+            <div class="result-meta" id="exportResultMeta"></div>
+          </div>
+        </div>
+
+        <div class="export-preview-panel">
+          <canvas id="previewCanvas" width="1280" height="720"></canvas>
+          <div class="export-preview-bar">
+            <button id="btnFullscreen">全屏预览</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="archive" class="page simple-page">
+      <h2>档案库</h2>
+      <p>已保存的演化档案将在这里汇总展示，支持按质量、金属丰度、时间检索。当前为占位界面。</p>
+      <div class="placeholder-box"><div class="ph-title">功能开发中</div><div class="ph-desc">后续版本将接入本地存储（IndexedDB）保存每次模拟的参数与结果。</div></div>
+      <div class="archive-list">
+        <div class="archive-item"><div class="archive-icon">⭐</div><div class="archive-info"><strong>1.0 M☉ · Z=0.02</strong><small>太阳质量恒星 · 演化至白矮星</small></div><div class="archive-tag">占位</div></div>
+        <div class="archive-item"><div class="archive-icon">🌟</div><div class="archive-info"><strong>5.0 M☉ · Z=0.02</strong><small>中质量恒星 · 演化至中子星</small></div><div class="archive-tag">占位</div></div>
+        <div class="archive-item"><div class="archive-icon">✨</div><div class="archive-info"><strong>25.0 M☉ · Z=0.001</strong><small>大质量低金属丰度 · 演化至黑洞</small></div><div class="archive-tag">占位</div></div>
+      </div>
+    </section>
+
+    <section id="astronav" class="page simple-page">
+      <h2>AstroNAV</h2>
+      <p>天文网站导航。下方为预留的嵌入容器，后续将你的 GitHub 页面 HTML 放入即可。</p>
+      <div class="placeholder-box"><div class="ph-title">接入方式</div><div class="ph-desc">将 GitHub 上的 HTML 文件放到项目目录（例如 <code>_resources/astronav.html</code>），然后把下面 iframe 的 <code>src</code> 指向该文件即可。当前为占位状态。</div></div>
+      <div class="astronav-frame-wrap"><iframe id="astronavFrame" src="about:blank" title="AstroNAV 嵌入内容"></iframe></div>
+    </section>
+
+    <section id="ab" class="page simple-page">
+      <h2>关于 RISE</h2>
+      <p>基于 Hurley et al. (2000) 的快速恒星演化模拟引擎。RISE 通过 WASM 在浏览器中本地运行，无需联网即可完成恒星演化计算。</p>
+      <p style="font-size:12px; margin-top:6px;">版本: v1.0.0 (WebAssembly 离线版)</p>
+    </section>
+  </main>
+</div>
+
+<script src="./_sse/H2000.wasm.js"></script>
+<script src="./_sse/rise_wasi.js"></script>
+<!-- mp4-muxer 放在 _tools/ 下 -->
+<script src="./_tools/mp4-muxer.min.js"></script>
+<script>
+(function() {
+  /* ============================================================
+     侧边栏
+     ============================================================ */
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  const menuBtn = document.getElementById('menuBtn');
+  const drawerClose = document.getElementById('drawerClose');
+  const navItems = document.querySelectorAll('.nav-item');
+  const pages = document.querySelectorAll('.page');
+
+  let drawerOpen = false;
+
+  function openDrawer() {
+    drawerOpen = true;
+    sidebar.classList.add('open');
+    overlay.style.display = 'block';
+  }
+  function closeDrawer() {
+    drawerOpen = false;
+    sidebar.classList.remove('open');
+    overlay.style.display = 'none';
+  }
+  function toggleDrawer() {
+    drawerOpen ? closeDrawer() : openDrawer();
+  }
+
+  menuBtn.onclick = toggleDrawer;
+  drawerClose.onclick = closeDrawer;
+  overlay.onclick = closeDrawer;
+
+  let tsX = null, tsY = null;
+  document.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) {
+      tsX = e.touches[0].clientX;
+      tsY = e.touches[0].clientY;
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchend', e => {
+    if (tsX === null) return;
+    const dx = e.changedTouches[0].clientX - tsX;
+    const dy = e.changedTouches[0].clientY - tsY;
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 50) {
+      if (dx > 0 && tsX < 40) openDrawer();
+      if (dx < 0 && drawerOpen) closeDrawer();
+    }
+    tsX = null;
+  }, { passive: true });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && drawerOpen) closeDrawer();
+  });
+
+  navItems.forEach(item => {
+    item.onclick = () => {
+      navItems.forEach(n => n.classList.remove('active'));
+      item.classList.add('active');
+      const targetId = item.dataset.page;
+      pages.forEach(p => p.classList.remove('active'));
+      document.getElementById(targetId).classList.add('active');
+      closeDrawer();
+
+      if (targetId === 'exp') {
+        updatePreview();
+      }
+    };
+  });
+
+  /* ============================================================
+     主题
+     ============================================================ */
+  const themes = {
+    blue: { '--primary': '#1677ff', '--primary-dark': '#0d5fd6', '--primary-light': '#e6f0ff', '--ripple-color': 'rgba(22, 119, 255, 0.22)' },
+    coral: { '--primary': '#ff7b5c', '--primary-dark': '#e56344', '--primary-light': '#fff0ec', '--ripple-color': 'rgba(255, 123, 92, 0.22)' },
+    green: { '--primary': '#4f8a6b', '--primary-dark': '#3d6f54', '--primary-light': '#e8f3ec', '--ripple-color': 'rgba(79, 138, 107, 0.22)' },
+    purple: { '--primary': '#8b6bb8', '--primary-dark': '#7554a3', '--primary-light': '#f0eaf9', '--ripple-color': 'rgba(139, 107, 184, 0.22)' }
+  };
+
+  const themeDots = document.querySelectorAll('.theme-dot');
+  themeDots.forEach(dot => {
+    dot.addEventListener('click', () => {
+      themeDots.forEach(d => d.classList.remove('active'));
+      dot.classList.add('active');
+      const theme = themes[dot.dataset.theme];
+      if (!theme) return;
+      Object.entries(theme).forEach(([prop, val]) => {
+        document.documentElement.style.setProperty(prop, val);
+      });
+      updatePreview();
+    });
+  });
+
+  /* ============================================================
+     模拟与数据
+     ============================================================ */
+  let mod = null;
+  let simData = [];
+  let simMeta = { mass: 1.0, z: 0.02, pts1: 0.05, pts2: 0.01, pts3: 0.02, engine: 'Hurley 2000' };
+
+  const runBtn = document.getElementById('runBtn');
+  const statusText = document.getElementById('statusText');
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    try {
+      if (!window.RISE_WASI || !window.RISE_WASM_B64) throw new Error("核心模块缺失");
+      mod = await window.RISE_WASI.loadRiseModule();
+
+      document.getElementById('loader').style.opacity = '0';
+      setTimeout(() => document.getElementById('loader').style.display = 'none', 350);
+
+      runBtn.disabled = false;
+      statusText.textContent = "引擎已就绪";
+      statusText.style.color = "var(--primary)";
+    } catch (e) {
+      document.getElementById('loader').innerHTML = `<div style="color:red; font-size:13px;">加载失败: ${e.message}</div>`;
+      statusText.textContent = "加载失败";
+      statusText.style.color = "red";
+    }
+  });
+
+  runBtn.onclick = async () => {
+    if (!mod) return;
+    runBtn.disabled = true;
+    statusText.textContent = "正在计算...";
+    statusText.style.color = "var(--primary)";
+
+    const mVal = document.getElementById('m').value;
+    const zVal = document.getElementById('z').value;
+    const tVal = document.getElementById('t').value;
+    const p1Val = document.getElementById('p1').value;
+    const p2Val = document.getElementById('p2').value;
+    const p3Val = document.getElementById('p3').value;
+
+    simMeta = {
+      mass: parseFloat(mVal) || 1.0,
+      z: parseFloat(zVal) || 0.02,
+      pts1: p1Val,
+      pts2: p2Val,
+      pts3: p3Val,
+      engine: 'Hurley 2000'
+    };
+
+    const input = [
+      `${mVal} ${zVal} ${tVal}`,
+      `${document.getElementById('neta').value} 0 1 190`,
+      `0 0 0 1 1.8`,
+      `${p1Val} ${p2Val} ${p3Val}`
+    ].join('\n') + '\n';
+
+    try {
+      const res = await window.RISE_WASI.runRiseWasi(mod, input);
+      if (res.exitCode !== 0) throw new Error(res.stderr || "未知错误");
+      processResult(res.stdout);
+      statusText.textContent = "计算完成";
+      statusText.style.color = "var(--primary)";
+    } catch (err) {
+      statusText.textContent = "错误: " + err.message;
+      statusText.style.color = "red";
+    } finally {
+      runBtn.disabled = false;
+    }
+  };
+
+  function processResult(raw) {
+    simData = [];
+    const lines = raw.split(/\r?\n/);
+
+    lines.forEach(line => {
+      const p = line.trim().split(/\s+/);
+      if (p.length < 11 || isNaN(p[0])) return;
+      const tev = parseFloat(p[0]);
+      if (tev < 0) return;
+
+      const logL = parseFloat(p[4]);
+      const logT = parseFloat(p[6]);
+      if (isNaN(logL) || isNaN(logT)) return;
+
+      simData.push({
+        age: tev,
+        Tev: tev,
+        type: parseInt(p[1]),
+        mass: parseFloat(p[3]),
+        totalMass: parseFloat(p[3]),
+        coreMass: parseFloat(p[2]),
+        lum: Math.pow(10, logL),
+        L: Math.pow(10, logL),
+        rad: Math.pow(10, parseFloat(p[5])),
+        R: Math.pow(10, parseFloat(p[5])),
+        logR: parseFloat(p[5]),
+        temp: Math.pow(10, logT),
+        T: Math.pow(10, logT),
+        logL: logL,
+        logT: logT
+      });
+    });
+
+    simData.sort((a, b) => a.age - b.age);
+
+    updateTable();
+    drawChart();
+  }
+
+  /* ============================================================
+     表格
+     ============================================================ */
+  function updateTable() {
+    const tbody = document.getElementById('dataTableBody');
+    document.getElementById('dataCount').textContent = `共 ${simData.length} 行`;
+
+    if (simData.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px; color:#999;">无有效数据</td></tr>';
+      return;
+    }
+
+    const viewData = simData.slice();
+
+    tbody.innerHTML = viewData.map((d, i) => `
+      <tr>
+        <td class="col-index">${i + 1}</td>
+        <td>${d.age.toFixed(3)}</td>
+        <td>${d.type}</td>
+        <td>${d.mass.toFixed(4)}</td>
+        <td>${d.coreMass.toFixed(4)}</td>
+        <td>${d.lum.toExponential(2)}</td>
+        <td>${d.rad.toFixed(3)}</td>
+        <td>${Math.round(d.temp)}</td>
+      </tr>
+    `).join('');
+
+    document.getElementById('tableBody').scrollTop = 0;
+  }
+
+  /* ============================================================
+     主画布赫罗图
+     ============================================================ */
+  function computeAxisBounds(data) {
+    if (!data || data.length < 2) return null;
+
+    let minT = Infinity, maxT = -Infinity;
+    let minL = Infinity, maxL = -Infinity;
+
+    data.forEach(d => {
+      if (d.logT < minT) minT = d.logT;
+      if (d.logT > maxT) maxT = d.logT;
+      if (d.logL < minL) minL = d.logL;
+      if (d.logL > maxL) maxL = d.logL;
+    });
+
+    const tSpan = Math.max(maxT - minT, 0.1);
+    const lSpan = Math.max(maxL - minL, 0.1);
+    minT -= tSpan * 0.05;
+    maxT += tSpan * 0.05;
+    minL -= lSpan * 0.05;
+    maxL += lSpan * 0.05;
+
+    const niceStep = (span) => {
+      const raw = span / 5;
+      const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+      const norm = raw / pow;
+      let step;
+      if (norm <= 1) step = 1;
+      else if (norm <= 2) step = 2;
+      else if (norm <= 5) step = 5;
+      else step = 10;
+      return step * pow;
+    };
+
+    const tStep = niceStep(maxT - minT);
+    const lStep = niceStep(maxL - minL);
+
+    minT = Math.floor(minT / tStep) * tStep;
+    maxT = Math.ceil(maxT / tStep) * tStep;
+    minL = Math.floor(minL / lStep) * lStep;
+    maxL = Math.ceil(maxL / lStep) * lStep;
+
+    if (maxT - minT < tStep) maxT = minT + tStep;
+    if (maxL - minL < lStep) maxL = minL + lStep;
+
+    return { minT, maxT, minL, maxL, tStep, lStep };
+  }
+
+  function renderHR(ctx, W, H, data, progress) {
+    const pad = { t: 22, r: 22, b: 34, l: 52 };
+    ctx.clearRect(0, 0, W, H);
+
+    const bounds = computeAxisBounds(data);
+    if (!bounds) {
+      ctx.fillStyle = '#9e9e9e';
+      ctx.font = '13px "Roboto", "SimHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('暂无演化数据', W / 2, H / 2);
+      return;
+    }
+
+    const { minT, maxT, minL, maxL, tStep, lStep } = bounds;
+    const mapX = (v) => pad.l + ((maxT - v) / (maxT - minT)) * (W - pad.l - pad.r);
+    const mapY = (v) => H - pad.b - ((v - minL) / (maxL - minL)) * (H - pad.t - pad.b);
+
+    ctx.strokeStyle = '#ececec';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let v = minT; v <= maxT + 1e-9; v += tStep) {
+      const x = mapX(v);
+      ctx.moveTo(x, pad.t);
+      ctx.lineTo(x, H - pad.b);
+    }
+    for (let v = minL; v <= maxL + 1e-9; v += lStep) {
+      const y = mapY(v);
+      ctx.moveTo(pad.l, y);
+      ctx.lineTo(W - pad.r, y);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = '#757575';
+    ctx.font = '11px "Roboto", "SimHei", sans-serif';
+    ctx.textAlign = 'center';
+    for (let v = minT; v <= maxT + 1e-9; v += tStep) {
+      ctx.fillText(v.toFixed(1), mapX(v), H - pad.b + 14);
+    }
+    ctx.textAlign = 'right';
+    for (let v = minL; v <= maxL + 1e-9; v += lStep) {
+      ctx.fillText(v.toFixed(1), pad.l - 6, mapY(v) + 3);
+    }
+
+    const total = data.length;
+    const upto = Math.max(2, Math.floor(total * Math.min(1, Math.max(0, progress))));
+    const primary = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#1677ff';
+
+    ctx.beginPath();
+    ctx.strokeStyle = primary;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    for (let i = 0; i < upto; i++) {
+      const d = data[i];
+      if (i === 0) ctx.moveTo(mapX(d.logT), mapY(d.logL));
+      else ctx.lineTo(mapX(d.logT), mapY(d.logL));
+    }
+    ctx.stroke();
+
+    if (upto >= 1) {
+      const cur = data[upto - 1];
+      ctx.beginPath();
+      ctx.arc(mapX(cur.logT), mapY(cur.logL), 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = primary;
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#757575';
+    ctx.textAlign = 'center';
+    ctx.font = '11px "Roboto", "SimHei", sans-serif';
+    ctx.fillText("Log Temperature (K)", W / 2, H - 4);
+    ctx.save();
+    ctx.translate(14, H / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText("Log Luminosity (L☉)", 0, 0);
+    ctx.restore();
+  }
+
+  function drawChart() {
+    const cvs = document.getElementById('hrChart');
+    const ctx = cvs.getContext('2d');
+    const rect = cvs.parentElement.getBoundingClientRect();
+
+    const dpr = window.devicePixelRatio || 1;
+    cvs.width = rect.width * dpr;
+    cvs.height = rect.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (simData.length < 2) {
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      ctx.fillStyle = '#9e9e9e';
+      ctx.font = '13px "Roboto", "SimHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('运行模拟后显示赫罗图', rect.width / 2, rect.height / 2);
+      return;
+    }
+
+    renderHR(ctx, rect.width, rect.height, simData, 1);
+  }
+
+  window.addEventListener('resize', () => {
+    drawChart();
+  });
+
+  /* ============================================================
+     黑体辐射色 + 阶段名
+     ============================================================ */
+  function tempToColor(T) {
+    if (!T || !Number.isFinite(T) || T <= 0) return 'rgb(255,255,255)';
+    let temp = T / 100, r, g, b;
+    if (temp <= 66) r = 255;
+    else { r = temp - 60; r = 329.698727446 * Math.pow(r, -0.1332047592); r = Math.max(0, Math.min(255, r)); }
+    if (temp <= 66) { g = temp; g = 99.4708025861 * Math.log(g) - 161.1195681661; g = Math.max(0, Math.min(255, g)); }
+    else { g = temp - 60; g = 288.1221695283 * Math.pow(g, -0.0755148492); g = Math.max(0, Math.min(255, g)); }
+    if (temp >= 66) b = 255;
+    else if (temp <= 19) b = 0;
+    else { b = temp - 10; b = 138.5177312231 * Math.log(b) - 305.0447927307; b = Math.max(0, Math.min(255, b)); }
+    return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+  }
+
+  function getStageNameCN(type, is2100 = false) {
+    if (is2100) {
+      const cn = { 11:'主序星',12:'主序钩',21:'亚巨星',22:'赫氏间隙',30:'第一巨星分支',41:'核心氦燃烧(红)',42:'次红团簇',43:'蓝回环',44:'红超巨星',51:'早期AGB',52:'热脉冲AGB',61:'裸氦主序',62:'裸氦赫氏间隙',63:'裸氦巨星/WR',91:'后AGB',92:'行星状星云',93:'超新星遗迹',101:'氦白矮星',102:'碳氧白矮星',103:'氧氖白矮星',104:'中子星',105:'黑洞' };
+      if (cn[type]) return cn[type];
+    }
+    const arr = ['低质量主序','主序星','赫氏间隙','第一巨星分支','核心氦燃烧','早期AGB','热脉冲AGB','裸氦主序','裸氦赫氏间隙','裸氦巨星','氦白矮星','碳氧白矮星','氧氖白矮星','中子星','黑洞','无质量超新星'];
+    return arr[type] || `阶段 ${type}`;
+  }
+
+  function getStageName(type, is2100 = false) {
+    if (is2100) {
+      const en = { 11:'Main Sequence',12:'MS Hook',21:'Subgiant',22:'Hertzsprung Gap',30:'First Giant Branch',41:'CHeB (Red)',42:'CHeB (Secondary Red)',43:'CHeB (Blue Loop)',44:'Red Supergiant',51:'Early AGB',52:'TPAGB',61:'Naked He MS',62:'Naked He HG',63:'Naked He GB / WR',91:'Post-AGB',92:'Planetary Nebula',93:'Supernova',101:'He WD',102:'C/O WD',103:'O/Ne WD',104:'Neutron Star',105:'Black Hole' };
+      if (en[type]) return en[type];
+    }
+    const arr = ['Low MS','Main Sequence','Hertzsprung Gap','First Giant Branch','Core He Burning','Early AGB','TPAGB','Naked He MS','Naked He HG','Naked He GB','He WD','C/O WD','O/Ne WD','Neutron Star','Black Hole','Massless SN'];
+    return arr[type] || `Stage ${type}`;
+  }
+
+  /* ============================================================
+     导出工作台渲染（移植自 RAS Launcher）
+     ============================================================ */
+  const previewCanvas = document.getElementById('previewCanvas');
+  const previewCtx = previewCanvas.getContext('2d');
+  const statusEl = document.getElementById('status');
+  const exportProgress = document.getElementById('exportProgress');
+  const exportProgressFill = document.getElementById('exportProgressFill');
+  const exportResult = document.getElementById('exportResult');
+  const exportDownloadLink = document.getElementById('exportDownloadLink');
+  const exportResultMeta = document.getElementById('exportResultMeta');
+
+  function drawRainmanHR(ctx, rows, currentIndex, x, y, w, h, scale) {
+    ctx.save(); ctx.translate(x, y);
+    const pad = { l: 0, r: 62 * scale, t: 16 * scale, b: 42 * scale };
+    const plotW = w - pad.l - pad.r, plotH = h - pad.t - pad.b;
+    const xmin = 3.3, xmax = 4.7, ymin = -3, ymax = 7;
+    const tx = val => pad.l + ((xmax - val) / (xmax - xmin)) * plotW;
+    const ty = val => pad.t + ((ymax - val) / (ymax - ymin)) * plotH;
+
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2 * scale; ctx.strokeRect(pad.l, pad.t, plotW, plotH);
+
+    ctx.strokeStyle = '#777'; ctx.fillStyle = '#ddd'; ctx.lineWidth = 1 * scale;
+    ctx.font = `${20 * scale}px monospace`;
+
+    ctx.textAlign = 'left';
+    for (let ll = -3; ll <= 7.001; ll += 0.2) {
+      const py = ty(ll);
+      const isMajor = Math.abs(ll - Math.round(ll)) < 1e-6;
+      const len = isMajor ? 5 : 2.2;
+      ctx.beginPath();
+      ctx.moveTo(pad.l + plotW, py);
+      ctx.lineTo(pad.l + plotW + len * scale, py);
+      ctx.stroke();
+      if (isMajor) ctx.fillText(`${Math.round(ll)}`, pad.l + plotW + 8 * scale, py + 3 * scale);
+    }
+
+    ctx.textAlign = 'center';
+    for (let lt = 3.3; lt <= 4.7001; lt += 0.05) {
+      const px = tx(lt);
+      const isMajor = Math.abs((lt * 10) - Math.round(lt * 10)) < 1e-6;
+      const len = isMajor ? 5 : 2.2;
+      ctx.beginPath();
+      ctx.moveTo(px, pad.t + plotH);
+      ctx.lineTo(px, pad.t + plotH + len * scale);
+      ctx.stroke();
+      if (isMajor) ctx.fillText(lt.toFixed(1), px, pad.t + plotH + 14 * scale);
+    }
+
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${20 * scale}px "Times New Roman", serif`;
+    ctx.fillText("log T (K)", pad.l + plotW / 2, pad.t + plotH + 32 * scale);
+    ctx.save(); ctx.translate(pad.l + plotW + 46 * scale, pad.t + plotH / 2); ctx.rotate(Math.PI / 2);
+    ctx.fillText("log L (L☉)", 0, 0); ctx.restore();
+
+    ctx.beginPath(); ctx.rect(pad.l, pad.t, plotW, plotH); ctx.clip();
+    for (let i = 1; i <= currentIndex; i++) {
+      const r1 = rows[i - 1], r2 = rows[i];
+      if (!r1 || !r2 || !Number.isFinite(r1.logT) || !Number.isFinite(r2.logT)) continue;
+      ctx.strokeStyle = tempToColor(r2.T); ctx.lineWidth = 2 * scale;
+      ctx.beginPath(); ctx.moveTo(tx(r1.logT), ty(r1.logL)); ctx.lineTo(tx(r2.logT), ty(r2.logL)); ctx.stroke();
+    }
+    const cur = rows[currentIndex];
+    if (cur) {
+      ctx.fillStyle = tempToColor(cur.T);
+      ctx.beginPath(); ctx.arc(tx(cur.logT), ty(cur.logL), 3.5 * scale, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1 * scale; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawCombinedInfo(ctx, row, extInfo, x, y, w, h, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    ctx.fillStyle = '#cccccc';
+    ctx.textAlign = 'left';
+    ctx.font = `${11 * scale}px monospace`;
+
+    const L = Number.isFinite(row?.L) ? (row.L >= 1e3 ? row.L.toExponential(3) : row.L.toFixed(3)) : '-';
+    const R = Number.isFinite(row?.R) ? (row.R >= 1e3 ? row.R.toExponential(3) : row.R.toFixed(3)) : '-';
+    const Tev = Number.isFinite(row?.Tev) ? row.Tev.toFixed(4) : '-';
+    const T = Number.isFinite(row?.T) ? row.T.toFixed(1) : '-';
+    const totalMass = Number.isFinite(row?.totalMass) ? row.totalMass.toFixed(4) : '-';
+    const coreMass = Number.isFinite(row?.coreMass) ? row.coreMass.toFixed(4) : '-';
+
+    const lines = [
+      `阶段: ${extInfo.stageCN} (${extInfo.stageEN})`,
+      `时间 (Myr): ${Tev}   温度 (K): ${T}`,
+      `光度 (L☉): ${L}   半径 (R☉): ${R}`,
+      `总质量: ${totalMass} M☉   核心质量: ${coreMass} M☉`,
+      `零龄质量 ZAMS: ${extInfo.zams} M☉   零龄金属丰度 Z: ${extInfo.z}`,
+      `演化总时长: ${Number(extInfo.totalTev).toFixed(2)} Myr   质量损失率: ${Number(extInfo.mdot).toExponential(2)} M☉/Myr`,
+      `步长 pts1/2/3: ${extInfo.pts1} / ${extInfo.pts2} / ${extInfo.pts3}`
+    ];
+
+    const lineH = Math.max(13 * scale, Math.min(20 * scale, h / lines.length));
+    let curY = 14 * scale;
+    for (const line of lines) {
+      ctx.fillText(line, 0, curY);
+      curY += lineH;
+    }
+    ctx.restore();
+  }
+
+  function drawProgressBar(ctx, row, currentIndex, totalRows, x, y, w, h, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    const progress = totalRows > 1 ? Math.max(0, Math.min(1, currentIndex / (totalRows - 1))) : 0;
+
+    ctx.fillStyle = '#ccc';
+    ctx.font = `${11 * scale}px monospace`;
+    ctx.textAlign = 'left';
+    ctx.fillText(`演化进度  ${(progress * 100).toFixed(1)}%`, 0, -6 * scale);
+
+    ctx.fillStyle = '#1e1e2e';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = '#4aa3ff';
+    ctx.fillRect(0, 0, w * progress, h);
+
+    ctx.strokeStyle = '#666';
+    ctx.lineWidth = 1 * scale;
+    ctx.strokeRect(0, 0, w, h);
+
+    ctx.fillStyle = '#000';
+    ctx.font = `bold ${8 * scale}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText("PROGRESS", w * progress / 2, h - 2 * scale);
+
+    ctx.restore();
+  }
+
+  function drawDisclaimer(ctx, text, x, y, w, scale) {
+    ctx.save();
+    ctx.fillStyle = '#888';
+    ctx.font = `${10 * scale}px monospace`;
+    ctx.textAlign = 'left';
+    const lines = text.split('\n');
+    lines.forEach((line, i) => {
+      ctx.fillText(line, x, y - (lines.length - 1 - i) * 13 * scale);
+    });
+    ctx.restore();
+  }
+
+  function drawRainmanStar(ctx, row, cx, cy, maxRadius, scale) {
+    let visualRadius;
+    if (row.logR <= 0) visualRadius = maxRadius * (0.08 + 0.15 * Math.pow(10, row.logR));
+    else visualRadius = maxRadius * (0.25 + 0.75 * Math.pow(row.logR / 3, 0.6));
+    visualRadius = Math.max(4 * scale, Math.min(maxRadius, visualRadius));
+    const color = tempToColor(row.T);
+    const glowRadius = visualRadius * 2.6;
+    const glowGrad = ctx.createRadialGradient(cx, cy, visualRadius, cx, cy, glowRadius);
+    glowGrad.addColorStop(0, color.replace('rgb', 'rgba').replace(')', ', 0.55)'));
+    glowGrad.addColorStop(0.5, color.replace('rgb', 'rgba').replace(')', ', 0.15)'));
+    glowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glowGrad; ctx.beginPath(); ctx.arc(cx, cy, glowRadius, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(cx, cy, visualRadius, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, visualRadius, 0, Math.PI * 2); ctx.clip();
+    const seed = Math.floor(row.Tev * 13) + Math.floor(row.T * 3);
+    const rng = n => { const v = Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453; return v - Math.floor(v); };
+    for (let i = 0; i < 90; i++) {
+      const a = rng(i) * Math.PI * 2, d = Math.sqrt(rng(i + 100)) * visualRadius;
+      const nx = cx + Math.cos(a) * d, ny = cy + Math.sin(a) * d;
+      const r = (0.05 + rng(i + 200) * 0.12) * visualRadius, alpha = 0.04 + rng(i + 300) * 0.08;
+      ctx.fillStyle = rng(i + 400) > 0.5 ? `rgba(0,0,0,${alpha})` : `rgba(255,255,255,${alpha})`;
+      ctx.beginPath(); ctx.ellipse(nx, ny, r, r * (0.4 + rng(i + 500) * 0.6), a, 0, Math.PI * 2); ctx.fill();
+    }
+    const limbGrad = ctx.createRadialGradient(cx, cy, visualRadius * 0.6, cx, cy, visualRadius);
+    limbGrad.addColorStop(0, 'rgba(0,0,0,0)'); limbGrad.addColorStop(1, 'rgba(0,0,0,0.35)');
+    ctx.fillStyle = limbGrad; ctx.beginPath(); ctx.arc(cx, cy, visualRadius, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function renderFrame(ctx, W, H, row, currentIndex, contentMode, meta) {
+    const srcRows = window.activeExportRows || simData;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+
+    const scale = W / 1280;
+    const pad = 24 * scale;
+
+    const disclaimer = "本次结果由 Hurley 2000/2100 恒星演化模型拟合。\n结果仅供参考，切勿作为唯一标准。";
+
+    const totalTev = srcRows.length ? (srcRows[srcRows.length - 1].Tev - srcRows[0].Tev) : 0;
+    const prevRow = currentIndex > 0 ? srcRows[currentIndex - 1] : row;
+    const dt = Math.max(1e-9, row.Tev - prevRow.Tev);
+    const mdot = (prevRow.totalMass - row.totalMass) / dt;
+
+    const extInfo = {
+      stageCN: getStageNameCN(row?.type ?? 0, meta?.engine === 'Hurley 2100') || '未知',
+      stageEN: getStageName(row?.type ?? 0, meta?.engine === 'Hurley 2100') || 'Unknown',
+      zams: meta?.mass ?? '1.0',
+      z: meta?.z ?? '0.02',
+      totalTev: Number.isFinite(totalTev) ? totalTev : 0,
+      mdot: Number.isFinite(mdot) ? mdot : 0,
+      pts1: meta?.pts1 ?? '0.05',
+      pts2: meta?.pts2 ?? '0.01',
+      pts3: meta?.pts3 ?? '0.03'
+    };
+
+    const disclaimerH = 32 * scale;
+    const progressH = 12 * scale;
+    const bottomReserve = disclaimerH + progressH + 14 * scale;
+    const progressY = H - pad - disclaimerH - progressH - 4 * scale;
+
+    if (contentMode === 'hr') {
+      const size = Math.min(W - pad * 2, H - pad * 2 - bottomReserve);
+      const x = (W - size) / 2;
+      const y = pad;
+      drawRainmanHR(ctx, srcRows, currentIndex, x, y, size, size, scale);
+      drawProgressBar(ctx, row, currentIndex, srcRows.length, x, progressY, size, progressH, scale);
+      drawDisclaimer(ctx, disclaimer, pad, H - pad, W - pad * 2, scale);
+      return;
+    }
+
+    if (contentMode === 'info') {
+      drawCombinedInfo(ctx, row, extInfo, pad, pad, W - pad * 2, H - pad * 2 - bottomReserve, scale);
+      drawProgressBar(ctx, row, currentIndex, srcRows.length, pad, progressY, W - pad * 2, progressH, scale);
+      drawDisclaimer(ctx, disclaimer, pad, H - pad, W - pad * 2, scale);
+      return;
+    }
+
+    const infoBlockH = 140 * scale;
+    const hrSize = Math.min(W * 0.50, H - pad * 2 - infoBlockH - bottomReserve - 20 * scale);
+    const hrX = pad;
+    const hrY = pad;
+
+    drawRainmanHR(ctx, srcRows, currentIndex, hrX, hrY, hrSize, hrSize, scale);
+
+    const infoY = hrY + hrSize + 12 * scale;
+    drawCombinedInfo(ctx, row, extInfo, hrX, infoY, hrSize, infoBlockH, scale);
+
+    const rightX = hrX + hrSize + 28 * scale;
+    const rightW = W - rightX - pad;
+
+    if (contentMode === 'all') {
+      const cy = pad + (H - pad * 2) * 0.26;
+      const cx = rightX + rightW / 2;
+      const maxRadius = Math.min(rightW, H * 0.42) * 0.24;
+      drawRainmanStar(ctx, row, cx, cy, maxRadius, scale);
+    }
+
+    drawProgressBar(ctx, row, currentIndex, srcRows.length, hrX, progressY, hrSize, progressH, scale);
+    drawDisclaimer(ctx, disclaimer, pad, H - pad, W - pad * 2, scale);
+  }
+
+  /* ============================================================
+     预览
+     ============================================================ */
+  function updatePreview() {
+    if (!simData.length) {
+      statusEl.textContent = '没有可用的模拟数据，请先返回模拟器运行一次。';
+      statusEl.style.color = 'var(--text-sub)';
+      previewCtx.fillStyle = '#000';
+      previewCtx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
+      previewCtx.fillStyle = '#666';
+      previewCtx.font = '16px "Roboto", sans-serif';
+      previewCtx.textAlign = 'center';
+      previewCtx.fillText('暂无数据', previewCanvas.width / 2, previewCanvas.height / 2);
+      return;
+    }
+
+    // 预览画布随容器尺寸适配
+    const panel = previewCanvas.parentElement;
+    const rect = panel.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const cw = Math.max(320, Math.round(rect.width * dpr));
+    const ch = Math.max(180, Math.round(rect.height * dpr));
+    if (previewCanvas.width !== cw || previewCanvas.height !== ch) {
+      previewCanvas.width = cw;
+      previewCanvas.height = ch;
+    }
+
+    const mode = document.querySelector('input[name="contentMode"]:checked').value;
+    window.activeExportRows = simData;
+    renderFrame(previewCtx, previewCanvas.width, previewCanvas.height, simData[simData.length - 1], simData.length - 1, mode, simMeta);
+  }
+
+  // 内容模式切换时刷新预览
+  document.querySelectorAll('input[name="contentMode"]').forEach(r => {
+    r.addEventListener('change', updatePreview);
+  });
+
+  document.getElementById('btnPreview').onclick = updatePreview;
+
+  document.getElementById('btnFullscreen').onclick = () => {
+    if (previewCanvas.requestFullscreen) previewCanvas.requestFullscreen();
+    else if (previewCanvas.webkitRequestFullscreen) previewCanvas.webkitRequestFullscreen();
+  };
+
+  window.addEventListener('resize', () => {
+    if (document.getElementById('exp').classList.contains('active')) {
+      updatePreview();
+    }
+  });
+
+  /* ============================================================
+     导出 PNG
+     ============================================================ */
+  document.getElementById('btnExportHR').onclick = () => {
+    if (!simData.length) { statusEl.textContent = '无数据'; statusEl.style.color = 'red'; return; }
+    const tmp = document.createElement('canvas');
+    const size = 1200;
+    tmp.width = size; tmp.height = size;
+    const ctx = tmp.getContext('2d');
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, size, size);
+    const scale = size / 1280;
+    window.activeExportRows = simData;
+    drawRainmanHR(ctx, simData, simData.length - 1, 20, 20, size - 40, size - 40, scale);
+    drawDisclaimer(ctx, "本次结果由 Hurley 2000/2100 恒星演化模型拟合。\n结果仅供参考，切勿作为唯一标准。", 24, size - 24, size - 48, scale);
+    tmp.toBlob(blob => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `HR_Diagram_${Date.now()}.png`;
+      a.click();
+      statusEl.textContent = '赫罗图已导出';
+      statusEl.style.color = 'var(--primary)';
+    });
+  };
+
+  /* ============================================================
+     导出 CSV
+     ============================================================ */
+  document.getElementById('btnExportTable').onclick = () => {
+    if (!simData.length) { statusEl.textContent = '无数据'; statusEl.style.color = 'red'; return; }
+    const is2100 = simMeta.engine === 'Hurley 2100';
+    const header = 'Tev(Myr),Type,TypeName,Mt(Msun),Mc(Msun),L(Lsun),R(Rsun),T(K)\n';
+    const body = simData.map(r => [
+      r.Tev.toFixed(4),
+      r.type,
+      getStageName(r.type, is2100),
+      r.totalMass.toFixed(4),
+      r.coreMass.toFixed(4),
+      r.L.toExponential(3),
+      r.R.toExponential(3),
+      r.T.toFixed(1)
+    ].join(',')).join('\n');
+    const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `RASL_Data_${Date.now()}.csv`;
+    a.click();
+    statusEl.textContent = '表格已导出';
+    statusEl.style.color = 'var(--primary)';
+  };
+
+  /* ============================================================
+     导出 MP4（WebCodecs + mp4-muxer）
+     严格按成片时长设置时间戳
+     ============================================================ */
+  const btnExportVideo = document.getElementById('btnExportVideo');
+  let isExporting = false;
+
+  btnExportVideo.onclick = async () => {
+    if (isExporting) return;
+    if (!simData.length) {
+      statusEl.textContent = '无数据';
+      statusEl.style.color = 'red';
+      return;
+    }
+    if (typeof VideoEncoder === 'undefined' || typeof Mp4Muxer === 'undefined') {
+      statusEl.textContent = '当前 WebView 不支持 WebCodecs 或 mp4-muxer 未加载（请检查 _tools/mp4-muxer.min.js）';
+      statusEl.style.color = 'red';
+      return;
+    }
+
+    const contentMode = document.querySelector('input[name="contentMode"]:checked').value;
+    const [videoW, videoH] = document.getElementById('res').value.split('x').map(Number);
+    const bitrate = parseInt(document.getElementById('bitrate').value);
+    const mode = document.getElementById('mode').value;
+    const isRealtime = mode === 'realtime';
+    const durationSec = Math.max(5, Math.min(60, parseFloat(document.getElementById('duration').value) || 15));
+    const fps = 30;
+    const totalFrames = Math.max(2, Math.round(durationSec * fps));
+    const skipMS = document.getElementById('skipMS').checked;
+
+    let activeRows = simData;
+    if (skipMS) {
+      const firstNonMS = simData.findIndex(r => r.type > 1);
+      if (firstNonMS > 0) {
+        const startIndex = Math.max(0, firstNonMS - Math.floor(simData.length * 0.15));
+        activeRows = simData.slice(startIndex);
+      }
+    }
+
+    isExporting = true;
+    btnExportVideo.disabled = true;
+    exportResult.classList.remove('visible');
+    exportProgress.classList.add('visible');
+    exportProgressFill.style.width = '0%';
+    statusEl.textContent = '编码中... 0%';
+    statusEl.style.color = 'var(--primary)';
+
+    const off = document.createElement('canvas');
+    off.width = videoW;
+    off.height = videoH;
+    const offCtx = off.getContext('2d');
+
+    const muxer = new Mp4Muxer.Muxer({
+      target: new Mp4Muxer.ArrayBufferTarget(),
+      video: { codec: 'avc', width: videoW, height: videoH },
+      fastStart: 'in-memory'
+    });
+
+    let encoder;
+    let configCodec = 'avc1.42001f';
+    try {
+      const support = await VideoEncoder.isConfigSupported({
+        codec: configCodec, width: videoW, height: videoH,
+        bitrate, framerate: fps, latencyMode: 'realtime'
+      });
+      if (!support.supported) {
+        configCodec = 'avc1.4d0028';
+        const s2 = await VideoEncoder.isConfigSupported({
+          codec: configCodec, width: videoW, height: videoH,
+          bitrate, framerate: fps, latencyMode: 'realtime'
+        });
+        if (!s2.supported) throw new Error('WebView 不支持 H.264 编码');
+      }
+    } catch (e) {
+      statusEl.textContent = '编码器检测失败: ' + e.message;
+      statusEl.style.color = 'red';
+      isExporting = false;
+      btnExportVideo.disabled = false;
+      exportProgress.classList.remove('visible');
+      return;
+    }
+
+    encoder = new VideoEncoder({
+      output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+      error: e => {
+        console.error(e);
+        statusEl.textContent = '编码错误: ' + e.message;
+        statusEl.style.color = 'red';
+      }
+    });
+    encoder.configure({
+      codec: configCodec,
+      width: videoW,
+      height: videoH,
+      bitrate,
+      framerate: fps,
+      latencyMode: 'realtime'
+    });
+
+    const startTev = activeRows[0].Tev;
+    const endTev = activeRows[activeRows.length - 1].Tev;
+    const spanTev = Math.max(1e-12, endTev - startTev);
+
+    // 严格的时间戳：每帧 i 对应 i / fps 秒
+    const frameDurUs = Math.round(1_000_000 / fps);
+
+    try {
+      for (let i = 0; i < totalFrames; i++) {
+        const progress = totalFrames > 1 ? i / (totalFrames - 1) : 0;
+        let index;
+        if (isRealtime) {
+          // 按 Tev 线性映射
+          const targetTev = startTev + progress * spanTev;
+          index = activeRows.findIndex(r => r.Tev >= targetTev);
+          if (index < 0) index = activeRows.length - 1;
+        } else {
+          // 按帧数均匀采样
+          index = Math.floor(progress * (activeRows.length - 1));
+        }
+        const row = activeRows[index];
+        window.activeExportRows = activeRows;
+        renderFrame(offCtx, videoW, videoH, row, index, contentMode, simMeta);
+
+        const timestampUs = Math.round(i * frameDurUs);
+        const frame = new VideoFrame(off, {
+          timestamp: timestampUs,
+          duration: frameDurUs
+        });
+        encoder.encode(frame, { keyFrame: i % fps === 0 });
+        frame.close();
+
+        if (encoder.encodeQueueSize > 80) {
+          await new Promise(r => setTimeout(r, 2));
+        }
+
+        if (i % 3 === 0 || i === totalFrames - 1) {
+          const pct = totalFrames > 1 ? (i / (totalFrames - 1)) * 100 : 100;
+          statusEl.textContent = `编码中... ${pct.toFixed(0)}%`;
+          exportProgressFill.style.width = pct.toFixed(1) + '%';
+          await new Promise(r => setTimeout(r, 0));
+        }
+      }
+
+      await encoder.flush();
+      encoder.close();
+      muxer.finalize();
+
+      const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
+      const url = URL.createObjectURL(blob);
+
+      if (exportDownloadLink.dataset.oldUrl) {
+        URL.revokeObjectURL(exportDownloadLink.dataset.oldUrl);
+      }
+      exportDownloadLink.href = url;
+      exportDownloadLink.dataset.oldUrl = url;
+      exportDownloadLink.download = `RISE_Export_${Date.now()}.mp4`;
+      exportDownloadLink.textContent = `下载 MP4 (${(blob.size / 1024 / 1024).toFixed(2)} MB)`;
+
+      exportResultMeta.textContent = `${videoW}×${videoH} · ${fps} fps · ${durationSec}s · ${mode === 'realtime' ? '真实时间轴' : '均匀帧采样'} · ${configCodec}`;
+      exportResult.classList.add('visible');
+
+      statusEl.textContent = `导出完成 · ${durationSec}s 成片`;
+      statusEl.style.color = 'var(--primary)';
+      exportProgressFill.style.width = '100%';
+    } catch (err) {
+      statusEl.textContent = '导出失败: ' + err.message;
+      statusEl.style.color = 'red';
+    } finally {
+      isExporting = false;
+      btnExportVideo.disabled = false;
+    }
+  };
+
+  // 初始加载时如果导出页激活则预览
+  window.addEventListener('load', () => {
+    if (document.getElementById('exp').classList.contains('active')) {
+      updatePreview();
+    }
+  });
+
+})();
+</script>
+</body>
+</html>
